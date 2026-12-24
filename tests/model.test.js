@@ -1,7 +1,7 @@
-import test from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { simulate } from '../src/engine.js'
-import { example, presets } from '../src/model.js'
+import { simulate } from '../src/engine'
+import { example, presets } from '../src/model'
 
 const run = (args = {}) =>
   simulate({

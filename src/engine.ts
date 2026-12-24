@@ -1,20 +1,21 @@
-import { validate } from './validate.js'
-import { accrual } from './model.js'
-import { summarize } from './summary.js'
-const min = (a, b) => (a < b ? a : b)
+import { validate } from './validate'
+import { accrual, type Scenario, type MonthlyRow } from './model'
+import { summarize } from './summary'
+const min = (a: bigint, b: bigint) => (a < b ? a : b)
 
-export function simulate(data) {
-  const { values: input, errors } = validate(data)
-  if (Object.keys(errors).length) return { errors }
+export function simulate(data: Scenario) {
+  const validated = validate(data)
+  if (validated.errors) return { errors: validated.errors }
+  const input = validated.input
   const { P, r, y, H } = input
   let { D, C } = input
   const [income, surplus, budget, afterIncome, afterBudget] = data.rules
-  const rows = []
+  const rows: MonthlyRow[] = []
   for (let month = 1; month <= H; month++) {
     const I = accrual(D, r),
       G = accrual(C, y)
-    const phase = !D ? 3 : G >= P ? 2 : 1
-    const B = input['B' + phase]
+    const phase: MonthlyRow['phase'] = !D ? 3 : G >= P ? 2 : 1
+    const B = input[`B${phase}`]
     const M = min(P, D + I),
       Mp = phase === 1 ? M : 0n,
       Mg = M - Mp
@@ -61,3 +62,8 @@ export function simulate(data) {
   }
   return { rows, input, ...summarize(rows, input) }
 }
+
+export type Result = Extract<
+  ReturnType<typeof simulate>,
+  { rows: MonthlyRow[] }
+>

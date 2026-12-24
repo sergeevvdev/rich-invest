@@ -2,9 +2,38 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node --test",
-    "start": "python3 -m http.server 5173 --bind 0.0.0.0 --directory src",
-    "build": "node build.js",
-    "test:ui": "python3 tests/ui.py"
+    "test": "vitest run",
+    "start": "astro dev --host 0.0.0.0 --port 5173",
+    "build": "astro build",
+    "test:ui": "playwright test",
+    "dev": "astro dev",
+    "preview": "astro preview",
+    "lint": "oxlint --react-plugin --jsx-a11y-plugin",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && astro check && npm test"
+  },
+  "dependencies": {
+    "@astrojs/react": "^7.1.11",
+    "@mantine/charts": "^9.9.1",
+    "@mantine/core": "^9.9.1",
+    "@mantine/form": "^9.9.1",
+    "@mantine/hooks": "^9.9.1",
+    "astro": "^7.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

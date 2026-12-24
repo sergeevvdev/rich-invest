@@ -1,6 +1,16 @@
-import { accrual } from './model.js'
+import {
+  accrual,
+  totalFields,
+  type CalculatedInput,
+  type MonthlyRow,
+  type Totals,
+} from './model'
 
-function originalTerm({ D, r, P }) {
+export function originalTerm({
+  D,
+  r,
+  P,
+}: Pick<CalculatedInput, 'D' | 'r' | 'P'>) {
   for (let m = 1; D && m <= 1200; m++) {
     D += accrual(D, r)
     if (D <= P) return m
@@ -9,12 +19,17 @@ function originalTerm({ D, r, P }) {
   return null
 }
 
-export function summarize(rows, input) {
+export function summarize(rows: MonthlyRow[], input: CalculatedInput) {
   const first = rows.find((row) => row.phase === 2)
   const close = rows.find((row) => row.D && !row.endD)
-  const last = rows.at(-1)
-  const totals = { D: input.D, C: input.C, endD: last.endD, endC: last.endC }
-  for (const key of 'I G M Mp Mg Eg Ep B Fc Fo Gc Go'.split(' '))
+  const last = rows[rows.length - 1]
+  const totals = {
+    D: input.D,
+    C: input.C,
+    endD: last.endD,
+    endC: last.endC,
+  } as Totals
+  for (const key of totalFields)
     totals[key] = rows.reduce((sum, row) => sum + row[key], 0n)
   const { Mp, Mg, Ep, Eg, Fc, Fo, B } = totals
   const term = originalTerm(input)

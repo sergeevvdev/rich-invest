@@ -1,7 +1,7 @@
-import test from 'node:test'
+import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { storage, ttl } from '../src/storage.js'
-import { example } from '../src/model.js'
+import { storage, ttl } from '../src/storage'
+import { example } from '../src/model'
 test('T16', () => {
   let t = 1,
     raw

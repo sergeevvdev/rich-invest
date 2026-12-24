@@ -1,0 +1,72 @@
+import {
+  accrual,
+  numericFields,
+  type Scenario,
+  type Errors,
+  type CalculatedInput,
+  type Unit,
+} from './model'
+import { money } from './format'
+
+export function parseFixed(raw: string | null, digits: number): bigint | null {
+  if (typeof raw !== 'string' || raw.length > 64) return null
+  const match = raw
+    .trim()
+    .match(/^(\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[,.](\d+))?$/)
+  if (!match || (match[2]?.length ?? 0) > digits) return null
+  return BigInt(
+    match[1].replace(/\s/g, '') + (match[2] || '').padEnd(digits, '0'),
+  )
+}
+
+export function toMonths(value: string, unit: Unit): number | null {
+  const count = parseFixed(value, 0)
+  const months = Number(count ?? 0) * (unit === 'years' ? 12 : 1)
+  return months >= 1 && months <= 1200 ? months : null
+}
+
+type Validation =
+  { input: CalculatedInput; errors?: never } | { errors: Errors; input?: never }
+
+export function validate(data: Scenario): Validation {
+  const errors: Errors = {}
+  const values: Partial<Omit<CalculatedInput, 'H'>> = {}
+  for (const key of numericFields) {
+    if (key === 'H') continue
+    const raw = data[key]
+    if (key.startsWith('B') && raw === null) {
+      values[key] = values.B
+      continue
+    }
+    const digits = key === 'r' || key === 'y' ? 4 : 2
+    const parsed = parseFixed(raw, digits)
+    if (parsed === null) {
+      errors[key] =
+        typeof raw !== 'string' || raw.length > 64
+          ? 'Введите число длиной до 64 символов'
+          : 'Введите неотрицательное число, до ' +
+            digits +
+            ' знаков после запятой'
+    } else {
+      values[key] = parsed
+    }
+  }
+  if (!['months', 'years'].includes(data.unit))
+    errors.unit = 'Выберите годы или месяцы'
+  const H = toMonths(data.H, data.unit)
+  if (H === null) errors.H = 'Допустимо от 1 месяца до 100 лет'
+  if (
+    typeof data.rules !== 'string' ||
+    !/^[cp][cp][cpo][co][co]$/.test(data.rules)
+  )
+    errors.rules = 'Проверьте правила фаз'
+  const { D, r, P } = values
+  if (D && r != null && P != null && P <= accrual(D, r))
+    errors.P =
+      'Платёж должен превышать проценты первого месяца (' +
+      money(accrual(D, r)) +
+      ').'
+  return Object.keys(errors).length
+    ? { errors }
+    : { input: { ...values, H } as CalculatedInput }
+}
