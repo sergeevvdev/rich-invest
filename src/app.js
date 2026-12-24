@@ -1,0 +1,89 @@
+import { example, presets } from './model.js'
+import { simulate } from './engine.js'
+import { storage, ttl } from './storage.js'
+import { $, sync } from './form.js'
+import { results, table } from './results.js'
+import { chart } from './chart.js'
+
+const db = storage()
+let data,
+  stamp,
+  timer,
+  current,
+  index = 0
+function draw() {
+  if (current?.rows) chart(current, index)
+}
+function render() {
+  current = simulate(data)
+  sync(data, current)
+  $('example').hidden = stamp != null
+  $('storage').textContent = db.available
+    ? 'Настройки сохраняются в этом браузере на 7 дней с последнего изменения'
+    : 'Сохранение в этом браузере недоступно'
+  $('warning').hidden = !current.errors
+  $('schedule').hidden = $('output').hidden = !!current.errors
+  $('period').textContent = ''
+  if (current.rows) {
+    results(current)
+    draw()
+    table(current)
+  }
+  clearTimeout(timer)
+  if (stamp != null)
+    timer = setTimeout(expire, Math.max(1, stamp + ttl - Date.now()))
+}
+function restore() {
+  const state = db.read()
+  data = state?.data ?? { ...example }
+  stamp = state?.lastModifiedAt
+  render()
+}
+function expire() {
+  if (stamp != null && Date.now() - stamp >= ttl) restore()
+}
+function update(patch) {
+  if (Object.keys(patch).every((k) => patch[k] === data[k])) return
+  data = { ...data, ...patch }
+  stamp = db.save(data).lastModifiedAt
+  render()
+}
+document.addEventListener('input', ({ target: t }) => {
+  if (t.type === 'radio') {
+    const rules = data.rules.split('')
+    rules[t.name] = t.value
+    update({ rules: rules.join(''), preset: 'custom' })
+  } else if (t.type === 'checkbox') {
+    update({ ['B' + t.id.at(-1)]: t.checked ? null : data.B })
+  } else if (Object.hasOwn(example, t.id)) update({ [t.id]: t.value })
+})
+$('presets').onclick = (e) => {
+  const preset = e.target.closest('button')?.id
+  if (!preset) return
+  if (preset === 'custom') $('config').open = true
+  update({ preset, rules: presets[preset]?.[2] ?? data.rules })
+}
+$('reset').onclick = () => {
+  if (confirm('Сбросить настройки и вернуться к примеру?')) {
+    db.clear()
+    stamp = undefined
+    data = { ...example }
+    index = 0
+    render()
+  }
+}
+document.querySelectorAll('.tabs button').forEach(
+  (b, i) =>
+    (b.onclick = () => {
+      index = i
+      draw()
+    }),
+)
+$('schedule').ontoggle = () => {
+  if (current.rows) table(current)
+}
+window.addEventListener('resize', draw)
+window.addEventListener('focus', expire)
+window.addEventListener('pageshow', expire)
+document.addEventListener('visibilitychange', expire)
+restore()
