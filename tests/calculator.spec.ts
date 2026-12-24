@@ -12,15 +12,15 @@ for (const width of [1440, 360]) {
       await page.goto('/')
       await expect(page.locator('.result-value')).toHaveText('2 009 863 ₽')
       await expect(page.locator('.baseline strong')).toHaveText('30 лет')
-      await expect(page.locator('.coverage strong')).toHaveText(
+      await expect(page.locator('.coverage strong')).toContainText(
         'Ипотека закрывается раньше',
       )
       await page.getByLabel('Уже накоплено').fill('5000000')
-      await expect(page.locator('.coverage strong')).toHaveText(
+      await expect(page.locator('.coverage strong')).toContainText(
         'Через 3 года 5 мес.',
       )
       await page.getByLabel('Уже накоплено').fill('5500000')
-      await expect(page.locator('.coverage strong')).toHaveText(
+      await expect(page.locator('.coverage strong')).toContainText(
         'С первого месяца',
       )
       await page.getByLabel('Уже накоплено').fill('0')
@@ -101,4 +101,49 @@ test('the example and explanatory content are available without JavaScript', asy
   ).toBeVisible()
   await expect(page.locator('.result-value')).toHaveText('2 009 863 ₽')
   await context.close()
+})
+
+test('switches both duration fields without changing the scenario', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 900 })
+  await page.goto('/')
+  const term = page.getByLabel('Осталось платить')
+  const horizon = page.getByLabel('Период расчёта', { exact: true })
+  const payment = page.getByLabel('Платёж по ипотеке')
+  const normalTerm = page.locator('.baseline strong')
+  const result = page.locator('.result-value')
+  const selectUnit = async (label: string, value: 'Лет' | 'Месяцев') => {
+    await page.getByRole('combobox', { name: label }).click()
+    await page.getByRole('option', { name: value, exact: true }).click()
+  }
+
+  await selectUnit('Единицы оставшегося срока', 'Месяцев')
+  await expect(term).toHaveValue('360')
+  await expect(payment).toHaveValue(/^36\s001,45$/)
+  await term.fill('334')
+  const automaticPayment = await payment.inputValue()
+  await selectUnit('Единицы оставшегося срока', 'Лет')
+  await expect(term).toHaveValue('27 лет 10 мес.')
+  await expect(normalTerm).toHaveText('27 лет 10 мес.')
+  await expect(payment).toHaveValue(automaticPayment)
+
+  await payment.fill('40000')
+  await selectUnit('Единицы оставшегося срока', 'Месяцев')
+  await expect(term).toHaveValue('334')
+  await expect(payment).toHaveValue('40000')
+
+  const savings = await result.innerText()
+  await selectUnit('Единицы периода расчёта', 'Месяцев')
+  await expect(horizon).toHaveValue('360')
+  await expect(result).toHaveText(savings)
+  await horizon.fill('334')
+  await selectUnit('Единицы периода расчёта', 'Лет')
+  await expect(horizon).toHaveValue('27 лет 10 мес.')
+  await page.reload()
+  await expect(horizon).toHaveValue('27 лет 10 мес.')
+  await expect(payment).toHaveValue('40000')
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360)
 })

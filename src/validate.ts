@@ -6,7 +6,7 @@ import {
   type CalculatedInput,
   type Unit,
 } from './model'
-import { money } from './format'
+import { duration, money } from './format'
 
 export function parseFixed(raw: string | null, digits: number): bigint | null {
   if (typeof raw !== 'string' || raw.length > 64) return null
@@ -21,8 +21,27 @@ export function parseFixed(raw: string | null, digits: number): bigint | null {
 
 export function toMonths(value: string, unit: Unit): number | null {
   const count = parseFixed(value, 0)
-  const months = Number(count ?? 0) * (unit === 'years' ? 12 : 1)
+  let months = Number(count ?? 0) * (unit === 'years' ? 12 : 1)
+  if (
+    count === null &&
+    unit === 'years' &&
+    typeof value === 'string' &&
+    value.length <= 64
+  ) {
+    const mixed = value
+      .trim()
+      .match(/^(?:(\d+)\s+(?:год|года|лет)\s+)?(\d{1,2})\s+мес\.?$/)
+    if (mixed && Number(mixed[2]) < 12)
+      months = Number(mixed[1] ?? 0) * 12 + Number(mixed[2])
+  }
   return months >= 1 && months <= 1200 ? months : null
+}
+
+export function convertDuration(value: string, from: Unit, to: Unit): string {
+  const months = toMonths(value, from)
+  if (from === to || months === null) return value
+  if (to === 'months') return String(months)
+  return months % 12 === 0 ? String(months / 12) : duration(months)
 }
 
 type Validation =

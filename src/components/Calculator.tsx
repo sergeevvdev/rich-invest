@@ -18,11 +18,10 @@ import {
   presets,
   type Scenario,
   type PaymentOptions,
-  type Unit,
   type Preset,
 } from '../model'
 import { estimatePayment } from '../payment'
-import { parseFixed, toMonths } from '../validate'
+import { convertDuration, parseFixed, toMonths } from '../validate'
 import { storage, ttl } from '../storage'
 import { ResultCard } from './ResultCard'
 import { MonthlyTable } from './MonthlyTable'
@@ -203,7 +202,7 @@ function CalculatorForm() {
             )}
             <div className="term-field">
               <label htmlFor="remaining">Осталось платить</label>
-              <div className="term-control">
+              <div className="term-control" data-mixed={term.includes('мес.')}>
                 <TextInput
                   id="remaining"
                   inputMode="numeric"
@@ -221,9 +220,16 @@ function CalculatorForm() {
                   allowDeselect={false}
                   data={units}
                   value={termUnit}
-                  onChange={(value) =>
-                    value && change({ termUnit: value as Unit }, true)
-                  }
+                  onChange={(value) => {
+                    if (value !== 'years' && value !== 'months') return
+                    change(
+                      {
+                        term: convertDuration(term, termUnit, value),
+                        termUnit: value,
+                      },
+                      automatic,
+                    )
+                  }}
                 />
               </div>
               <p className="hint" id="term-hint">
@@ -289,7 +295,7 @@ function CalculatorForm() {
               )}
               <div className="term-field">
                 <label htmlFor="horizon">Период расчёта</label>
-                <div className="term-control">
+                <div className="term-control" data-mixed={H.includes('мес.')}>
                   <TextInput
                     id="horizon"
                     inputMode="numeric"
@@ -304,9 +310,13 @@ function CalculatorForm() {
                     allowDeselect={false}
                     data={units}
                     value={unit}
-                    onChange={(value) =>
-                      value && change({ unit: value as Unit })
-                    }
+                    onChange={(value) => {
+                      if (value !== 'years' && value !== 'months') return
+                      change({
+                        H: convertDuration(H, unit, value),
+                        unit: value,
+                      })
+                    }}
                   />
                 </div>
               </div>

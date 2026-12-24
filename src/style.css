@@ -424,3 +424,9 @@ h1 {
     scroll-margin-top: 12px;
   }
 }
+
+@media (max-width: 460px) {
+  .term-control[data-mixed='true'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
