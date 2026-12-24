@@ -38,7 +38,7 @@ function radio(i, title, labels) {
 }
 function phase(n, title, info, content) {
   return `<div class="phase"><h3>Фаза ${n}. ${title}</h3>${info ? '<p>' + info + '</p>' : ''}${content}
-    ${field('B' + n, 'Базовое пополнение капитала в месяц', '₽', 'Оставьте пустым, чтобы применить общую сумму.')}
+    ${field('B' + n, 'Базовое пополнение капитала в месяц')}
     <p id="split${n}"></p></div>`
 }
 $('phases').innerHTML =
@@ -84,11 +84,18 @@ export function sync(data, result) {
     if (key === 'preset' || key === 'rules') continue
     const input = $(key)
     const isPhaseContribution = example[key] === null
+    let value = data[key]
     if (isPhaseContribution) {
-      input.placeholder = result.errors?.B ? 'Общая сумма' : data.B.trim()
+      const common = result.errors?.B ? '' : data.B.trim()
+      input.placeholder = common || 'Общая сумма'
+      $('hint' + key).textContent =
+        value === null
+          ? 'Сумма из исходных данных. Можно указать свою.'
+          : 'Очистите поле, чтобы вернуть общую сумму.'
+      // Allow the field to stay clear while the user is editing it.
+      if (value === null && input !== document.activeElement) value = common
     }
-    const value = data[key] ?? ''
-    if (input.value !== value) input.value = value
+    if (input.value !== (value ?? '')) input.value = value ?? ''
     const message = result.errors?.[key] || ''
     input.setAttribute('aria-invalid', !!message)
     if ($('error' + key)) $('error' + key).textContent = message

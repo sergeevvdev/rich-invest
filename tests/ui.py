@@ -30,12 +30,13 @@ with sync_playwright() as pw:
         before=content('#highlights')
         el('#custom').press('Enter')
         assert el('#phases input[type="checkbox"]').count()==0
-        assert el('#B1').input_value()==''
-        assert el('#B1').get_attribute('placeholder')=='55 000'
+        assert all(el(f'#B{phase}').input_value()=='55 000' for phase in [1,2,3])
         el('#B1').fill('0')
         assert before!=content('#highlights')
         el('#B1').fill('')
         assert before==content('#highlights')
+        el('#B1').press('Tab')
+        assert el('#B1').input_value()=='55 000'
         el('#B1').fill('0')
         el('#B2').fill('20 000')
         el('#income_prepay').click()
@@ -45,6 +46,14 @@ with sync_playwright() as pw:
         el('#schedule summary').click()
         el('tbody tr').first.wait_for()
         assert el('tbody tr').count()==360
+        assert el('#table thead th').count()==8
+        assert '46165,00₽' in content('#table tbody tr:first-child')
+        el('#table-columns').click()
+        assert el('#table thead th').count()==17
+        assert '37753,92₽' in content('#table tbody tr:first-child')
+        assert el('#table tbody summary').inner_text()=='Погашение'
+        el('#table-columns').click()
+        assert el('#table thead th').count()==8
         fits()
         graph=el('#chart svg')
         for month, expected in [(14, '1 год 2 мес.'), (66, '5 лет 6 мес.')]:
@@ -62,8 +71,7 @@ with sync_playwright() as pw:
         assert el('#B1').input_value()=='0'
         assert el('#B2').input_value()=='20 000'
         el('#B').fill('60 000')
-        assert el('#B3').input_value()==''
-        assert el('#B3').get_attribute('placeholder')=='60 000'
+        assert el('#B3').input_value()=='60 000'
         assert el('#B1').input_value()=='0'
         assert el('#B2').input_value()=='20 000'
         for i in [1,2,3]:

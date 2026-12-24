@@ -94,6 +94,19 @@ document.querySelectorAll('.tabs button').forEach(
 $('schedule').ontoggle = () => {
   if (current.rows) table(current)
 }
+$('table-columns').onclick = ({ currentTarget: button }) => {
+  const expanded = button.getAttribute('aria-expanded') === 'true'
+  button.setAttribute('aria-expanded', String(!expanded))
+  button.textContent = expanded
+    ? 'Показать все столбцы'
+    : 'Показать основные столбцы'
+  table(current)
+  $('table').scrollLeft = 0
+}
+$('phases').addEventListener('focusout', ({ target }) => {
+  if (data[target.id] === null)
+    target.value = current.errors?.B ? '' : data.B.trim()
+})
 window.addEventListener('resize', draw)
 window.addEventListener('focus', expire)
 window.addEventListener('pageshow', expire)

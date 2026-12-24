@@ -20,7 +20,7 @@ export function results(a) {
   $('period').textContent = 'За ' + H
   $('highlights').innerHTML =
     card(
-      'Ипотека будет погашена',
+      'Погашение по сценарию',
       close ? 'Через ' + duration(close.month) : '—',
       !input.D
         ? 'Ипотека уже погашена'
@@ -34,7 +34,7 @@ export function results(a) {
           : 'Не погашена за горизонт расчёта',
     ) +
     card(
-      'Когда доход покроет платёж',
+      'Доход покрывает платёж',
       first
         ? first.month === 1
           ? 'С начала расчёта'
@@ -46,7 +46,7 @@ export function results(a) {
           ? 'Доход покрывает платёж'
           : 'Через ' + duration(first.month - 1),
     ) +
-    card('Капитал через ' + H, money(t.endC), 'На конец расчёта')
+    card('Расчётный капитал через ' + H, money(t.endC), 'На конец расчёта')
   const metrics = [
     ['Капитал на начало самообеспечения', first ? first.C : '— ' + missing],
     [
@@ -63,10 +63,10 @@ export function results(a) {
   ]
   if (input.D)
     metrics.push([
-      'Исходный срок ипотеки',
+      'Срок без досрочных платежей',
       term ? duration(term) : 'Более 100 лет',
     ])
-  if (saved != null) metrics.push(['Срок сокращён на', duration(saved)])
+  if (saved > 0) metrics.push(['Срок сокращён на', duration(saved)])
   $('metrics').innerHTML = lines(metrics)
   $('flows').innerHTML =
     '<h3>Выплаты банку за ' +
@@ -103,7 +103,7 @@ export function results(a) {
       ['На личные расходы', t.Fo],
     ])
 }
-const columns = {
+const detailedColumns = {
   D: 'Долг на начало',
   I: 'Проценты банка',
   Mp: 'Платёж из своих',
@@ -120,18 +120,35 @@ const columns = {
   Fo: 'Личные расходы из бюджета',
   endC: 'Капитал на конец',
 }
+const mainColumns = {
+  M: 'Обязательный платёж',
+  early: 'Досрочные платежи',
+  endD: detailedColumns.endD,
+  B: detailedColumns.B,
+  G: detailedColumns.G,
+  endC: detailedColumns.endC,
+}
 export function table(a) {
   if (!$('schedule').open) return
-  const row = (r) =>
-    `<tr><th>${r.month || 'Итого'}${r === a.close ? '<details><summary>Погашение</summary>Остатки дохода и бюджета распределены по фазе 3. Базовый взнос — по фазе начала месяца.</details>' : ''}</th><td>${r.phase || '—'}</td>${Object.keys(
-      columns,
-    )
-      .map((k) => '<td>' + money(r[k]) + '</td>')
-      .join('')}</tr>`
+  const columns =
+    $('table-columns').getAttribute('aria-expanded') === 'true'
+      ? detailedColumns
+      : mainColumns
+  const payoffNote =
+    '<details><summary>Погашение</summary>Остатки дохода и бюджета распределены по фазе 3. Базовый взнос — по фазе начала месяца.</details>'
+  const row = (r) => {
+    const amounts = Object.keys(columns)
+      .map(
+        (key) =>
+          '<td>' + money(key === 'early' ? r.Eg + r.Ep : r[key]) + '</td>',
+      )
+      .join('')
+    return `<tr><th scope="row">${r.month || 'Итого'}${r === a.close ? payoffNote : ''}</th><td>${r.phase || '—'}</td>${amounts}</tr>`
+  }
   $('table').innerHTML =
-    '<table><thead><tr><th>Месяц</th><th>Фаза</th>' +
+    '<table><thead><tr><th scope="col">Месяц</th><th scope="col">Фаза</th>' +
     Object.values(columns)
-      .map((v) => '<th>' + v + '</th>')
+      .map((v) => '<th scope="col">' + v + '</th>')
       .join('') +
     '</tr></thead><tbody>' +
     a.rows.map(row).join('') +

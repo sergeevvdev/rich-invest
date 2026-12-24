@@ -67,6 +67,10 @@
           <h2 id="results-title">Результаты</h2>
           <span id="period"></span>
         </div>
+        <p class="scenario-note">
+          Сценарий при заданных постоянных ставках и взносах. Фактические суммы
+          и сроки могут отличаться.
+        </p>
         <p id="warning" role="alert" hidden>
           Проверьте параметры: результаты не обновлены
         </p>
@@ -111,6 +115,14 @@
     </div>
     <details id="schedule">
       <summary>Подробный расчёт по месяцам</summary>
+      <button
+        id="table-columns"
+        type="button"
+        aria-controls="table"
+        aria-expanded="false"
+      >
+        Показать все столбцы
+      </button>
       <div id="table" tabindex="0"></div>
     </details>
   </main>
