@@ -82,8 +82,7 @@ export function ResultCard({
       ) : null}
       {result && !closedBeforeStart && (
         <div className="coverage" aria-live="polite">
-          <span>Когда доход от сбережений покроет весь платёж</span>
-          <strong>{coverage}</strong>
+          <strong>{coverage} доход от сбережений будет покрывать платеж по ипотеке</strong>
           {!first && close && (
             <small>
               До закрытия ипотеки доход за месяц не достигает размера платежа.
