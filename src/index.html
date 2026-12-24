@@ -26,66 +26,88 @@
   </header>
   <main class="wrap">
     <h1>Калькулятор ипотеки и капитала</h1>
-    <p class="intro">
-      Посмотрите, как накопление капитала и использование его дохода могут
-      изменить срок погашения ипотеки и размер ваших накоплений.
-    </p>
+    <div class="intro">
+      <p>
+        Посмотрите, как доход от накоплений может помочь погасить ипотеку раньше
+        и сколько капитала у вас останется при заданной доходности.
+      </p>
+      <p id="example-guide">
+        Попробуйте разные стратегии на заполненном примере.
+      </p>
+      <a href="#parameters"
+        >Перейти к своим данным <span aria-hidden="true">↓</span></a
+      >
+    </div>
+    <section class="strategy" aria-labelledby="strategy-title">
+      <h2 id="strategy-title">Выберите стратегию</h2>
+      <p>Переключайте варианты и сразу смотрите, как меняется результат.</p>
+      <div id="presets" role="group" aria-labelledby="strategy-title"></div>
+      <details id="config">
+        <summary id="custom">
+          Моя стратегия
+          <span id="custom-active" hidden>Выбрана</span>
+          <small>Настроить взносы и распределение денег по фазам</small>
+        </summary>
+        <p>
+          При досрочном погашении сокращается срок ипотеки. Обычный платёж
+          сохраняется.
+        </p>
+        <div id="phases"></div>
+      </details>
+    </section>
     <div class="layout">
-      <aside>
-        <section>
-          <div class="bar">
-            <h2>Исходные данные</h2>
-            <span id="example">Пример</span>
-          </div>
-          <div id="inputs"></div>
-        </section>
-        <section>
-          <h2>Стратегия</h2>
-          <div id="presets"></div>
-          <p>
-            Досрочное погашение рассчитано только с сокращением срока: размер
-            ежемесячного платежа сохраняется.
-          </p>
-          <details id="config">
-            <summary>Настройки стратегии</summary>
-            <div id="phases"></div>
-          </details>
-        </section>
-        <p id="storage"></p>
-      </aside>
-      <article>
+      <div
+        class="overview"
+        id="overview"
+        tabindex="-1"
+        role="region"
+        aria-labelledby="results-title"
+      >
         <div class="bar">
-          <h2>Результаты</h2>
+          <h2 id="results-title">Результаты</h2>
           <span id="period"></span>
         </div>
         <p id="warning" role="alert" hidden>
           Проверьте параметры: результаты не обновлены
         </p>
-        <div id="output">
-          <div id="highlights" aria-live="polite"></div>
-          <section id="plot">
-            <div class="tabs">
-              <button>Капитал и долг</button><button>Доход и платёж</button
-              ><button>Нагрузка</button><button>Состав капитала</button>
-            </div>
-            <h3 id="chartTitle"></h3>
-            <div id="chart"></div>
-          </section>
-          <section>
-            <h2>Показатели расчёта</h2>
-            <div id="metrics"></div>
-            <details>
-              <summary>Как распределились деньги</summary>
-              <div id="flows"></div>
-            </details>
-          </section>
-          <p>
-            Упрощённая помесячная модель при заданных постоянных ставках.
-            Налоги, комиссии, инфляция и условия конкретного договора не
-            учитываются. Это сценарный расчёт, а не прогноз будущей доходности.
-          </p>
-        </div>
-      </article>
+        <div id="highlights" aria-live="polite"></div>
+      </div>
+      <aside id="parameters" tabindex="-1" aria-labelledby="parameters-title">
+        <section>
+          <div class="bar">
+            <h2 id="parameters-title">Исходные данные</h2>
+            <span id="example">Пример</span>
+          </div>
+          <div id="inputs"></div>
+          <a class="to-results" href="#overview">
+            Посмотреть результаты <span aria-hidden="true">↑</span>
+          </a>
+        </section>
+        <p id="storage"></p>
+      </aside>
+      <div id="output">
+        <section id="plot">
+          <div class="tabs">
+            <button>Капитал и долг</button><button>Доход и платёж</button
+            ><button>Нагрузка</button><button>Состав капитала</button>
+          </div>
+          <h3 id="chartTitle"></h3>
+          <div id="chart"></div>
+        </section>
+        <section>
+          <h2>Показатели расчёта</h2>
+          <div id="metrics"></div>
+          <details>
+            <summary>Как распределились деньги</summary>
+            <div id="flows"></div>
+          </details>
+        </section>
+        <p>
+          Упрощённая помесячная модель при заданных постоянных ставках. Налоги,
+          комиссии, инфляция и условия конкретного договора не учитываются. Это
+          сценарный расчёт, а не прогноз будущей доходности.
+        </p>
+      </div>
     </div>
     <details id="schedule">
       <summary>Подробный расчёт по месяцам</summary>

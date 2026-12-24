@@ -19,13 +19,10 @@ ${field('B', 'Базовое пополнение в месяц', '₽', 'Из �
 <h3>${icon('M4 5h16v16H4zM4 10h16M8 3v4m8-4v4')}Горизонт расчёта</h3>
 ${field('H', 'Период наблюдения', '<select id="unit" aria-label="Единицы периода"><option value="years">Лет</option><option value="months">Месяцев</option></select>', 'От 1 месяца до 100 лет.')}
 `
-$('presets').innerHTML = Object.entries({
-  ...presets,
-  custom: ['Моя стратегия', 'Настройте распределение средств по фазам'],
-})
+$('presets').innerHTML = Object.entries(presets)
   .map(
     ([id, [title, text]]) =>
-      `<button id="${id}">${title}<small>${text}</small></button>`,
+      `<button id="${id}"><span>${title}</span><small>${text}</small></button>`,
   )
   .join('')
 const reinvest = 'Реинвестировать в капитал',
@@ -40,10 +37,10 @@ function radio(i, title, labels) {
     .join('')}</fieldset>`
 }
 function phase(n, title, info, content) {
-  return `<h3>Фаза ${n}. ${title}</h3><p>${info}</p>${content}
+  return `<div class="phase"><h3>Фаза ${n}. ${title}</h3>${info ? '<p>' + info + '</p>' : ''}${content}
     <label><input type="checkbox" id="inherit${n}">Использовать общее пополнение</label>
     ${field('B' + n, 'Базовое пополнение капитала в месяц', '₽', 'Без дохода капитала и освобождённого платежа.')}
-    <p id="split${n}"></p>`
+    <p id="split${n}"></p></div>`
 }
 $('phases').innerHTML =
   phase(
@@ -100,6 +97,7 @@ export function sync(data, result) {
   $('budget').hidden = result.input?.D > 0n
   for (const button of $('presets').children)
     button.setAttribute('aria-pressed', button.id === data.preset)
+  $('custom-active').hidden = data.preset !== 'custom'
   for (const radio of document.querySelectorAll('input[type=radio]'))
     radio.checked = data.rules[radio.name] === radio.value
   for (const n of [2, 3]) {

@@ -17,12 +17,21 @@ function draw() {
 function render() {
   current = simulate(data)
   sync(data, current)
-  $('example').hidden = stamp != null
+  const usesExample = Object.keys(example)
+    .filter((key) => key !== 'preset' && key !== 'rules')
+    .every((key) => data[key] === example[key])
+  $('example').hidden = $('example-guide').hidden = !usesExample
+  $('results-title').textContent = usesExample
+    ? 'Результаты примера'
+    : 'Результаты'
   $('storage').textContent = db.available
     ? 'Настройки сохраняются в этом браузере на 7 дней с последнего изменения'
     : 'Сохранение в этом браузере недоступно'
   $('warning').hidden = !current.errors
-  $('schedule').hidden = $('output').hidden = !!current.errors
+  $('schedule').hidden =
+    $('output').hidden =
+    $('highlights').hidden =
+      !!current.errors
   $('period').textContent = ''
   if (current.rows) {
     results(current)
@@ -59,9 +68,7 @@ document.addEventListener('input', ({ target: t }) => {
 })
 $('presets').onclick = (e) => {
   const preset = e.target.closest('button')?.id
-  if (!preset) return
-  if (preset === 'custom') $('config').open = true
-  update({ preset, rules: presets[preset]?.[2] ?? data.rules })
+  if (preset) update({ preset, rules: presets[preset][2] })
 }
 $('reset').onclick = () => {
   if (confirm('Сбросить настройки и вернуться к примеру?')) {
@@ -69,6 +76,7 @@ $('reset').onclick = () => {
     stamp = undefined
     data = { ...example }
     index = 0
+    $('config').open = false
     render()
   }
 }
