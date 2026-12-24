@@ -2,12 +2,15 @@ import '@mantine/core/styles.css'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Accordion,
+  ActionIcon,
   Button,
   MantineProvider,
   Modal,
   Select,
   TextInput,
   createTheme,
+  useComputedColorScheme,
+  useMantineColorScheme,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { simulate } from '../engine'
@@ -23,28 +26,29 @@ import {
 import { estimatePayment } from '../payment'
 import { convertDuration, parseFixed, toMonths } from '../validate'
 import { storage, ttl } from '../storage'
-import { ResultCard } from './ResultCard'
+import { ResultCard, ResultDock } from './ResultCard'
 import { MonthlyTable } from './MonthlyTable'
 import { PhaseEditor, strategyNames, strategyNotes } from './PhaseEditor'
 
 const Charts = lazy(() => import('./Charts'))
 const theme = createTheme({
-  primaryColor: 'forest',
+  primaryColor: 'ocean',
   colors: {
-    forest: [
-      '#eff6ed',
-      '#e3eee2',
-      '#ccdfcf',
-      '#accbb5',
-      '#86b394',
-      '#609b77',
-      '#447f5e',
-      '#30654b',
-      '#244f3e',
-      '#193c30',
+    ocean: [
+      '#eff8ff',
+      '#e4f1fa',
+      '#c3e3f4',
+      '#98cde6',
+      '#6bb5d8',
+      '#439cc7',
+      '#2882b1',
+      '#1d6a97',
+      '#175780',
+      '#164664',
     ],
   },
-  defaultRadius: 'md',
+  primaryShade: { light: 7, dark: 7 },
+  defaultRadius: 'sm',
   fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
 })
 const units = [
@@ -57,6 +61,42 @@ const initial = {
   P: estimatePayment(initialScenario, initialPayment),
 }
 type FormValues = Scenario & PaymentOptions
+
+function ThemeSwitch() {
+  const { setColorScheme } = useMantineColorScheme()
+  const dark =
+    useComputedColorScheme('light', { getInitialValueInEffect: true }) ===
+    'dark'
+  return (
+    <ActionIcon
+      size={34}
+      variant="subtle"
+      className="theme-toggle"
+      aria-label={dark ? 'Включить светлую тему' : 'Включить тёмную тему'}
+      onClick={() => setColorScheme(dark ? 'light' : 'dark')}
+    >
+      <svg
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        {dark ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1" />
+          </>
+        ) : (
+          <path d="M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z" />
+        )}
+      </svg>
+    </ActionIcon>
+  )
+}
 
 function CalculatorForm() {
   const form = useForm<FormValues>({
@@ -179,10 +219,26 @@ function CalculatorForm() {
 
   return (
     <>
-      <div className="calculator-grid">
-        <section className="inputs-card" aria-labelledby="data-heading">
+      <header className="site-header">
+        <a className="brand" href="./">
+          <span aria-hidden="true"></span>Rich Invest
+        </a>
+        <nav className="header-actions">
+          <a className="guide-link" href="#how">
+            Как это работает
+          </a>
+          <ThemeSwitch />
+        </nav>
+      </header>
+      <div className="hero">
+        <h1>Ипотека и накопления</h1>
+        <p className="intro">Узнайте, что изменит ваш ежемесячный взнос.</p>
+      </div>
+      <ResultCard result={calculated} invalid={!!errors} annualRate={y} />
+      <div className="input-groups">
+        <section className="input-group" aria-labelledby="mortgage-heading">
           <div className="card-heading">
-            <h2 id="data-heading">Ваши данные</h2>
+            <h2 id="mortgage-heading">Ипотека</h2>
             {isExample && (
               <span className="example-label">Заполнен пример</span>
             )}
@@ -256,7 +312,9 @@ function CalculatorForm() {
               )}
             </div>
           </div>
-
+        </section>
+        <section className="input-group" aria-labelledby="savings-heading">
+          <h2 id="savings-heading">Сбережения</h2>
           <div className="contribution">
             {field(
               'B',
@@ -284,7 +342,6 @@ function CalculatorForm() {
             </div>
           </div>
           <div className="assumptions">
-            <h3>Условия расчёта</h3>
             <div className="fields assumptions-fields">
               {field('C', 'Уже накоплено', '₽')}
               {field(
@@ -322,6 +379,9 @@ function CalculatorForm() {
               </div>
             </div>
           </div>
+        </section>
+        <section className="input-group" aria-labelledby="strategy-heading">
+          <h2 id="strategy-heading">Стратегия</h2>
           <div className="strategy-select">
             <Select
               label="Стратегия"
@@ -336,14 +396,21 @@ function CalculatorForm() {
               onChange={setStrategy}
             />
           </div>
+          <Button
+            component="a"
+            className="customize-link"
+            href="#phases"
+            onClick={goToPhases}
+          >
+            Настроить стратегию под себя <span aria-hidden="true"> ↓</span>
+          </Button>
         </section>
-        <div className="result-column">
-          <ResultCard result={calculated} invalid={!!errors} annualRate={y} />
-          <a className="customize-link" href="#phases" onClick={goToPhases}>
-            Настроить стратегию под себя <span aria-hidden="true">↓</span>
-          </a>
-        </div>
       </div>
+      <p className="scenario-note">
+        Условия и ставки постоянны. Налоги, комиссии и инфляция не учтены.
+        Фактический результат может отличаться.
+      </p>
+      <ResultDock result={calculated} invalid={!!errors} />
 
       <div className="settings-line">
         <span>
@@ -361,7 +428,8 @@ function CalculatorForm() {
       </div>
 
       <Accordion
-        variant="separated"
+        variant="default"
+        transitionDuration={320}
         multiple
         value={sections}
         onChange={setSections}
@@ -436,7 +504,7 @@ function CalculatorForm() {
 
 export default function Calculator() {
   return (
-    <MantineProvider theme={theme} forceColorScheme="light">
+    <MantineProvider theme={theme} defaultColorScheme="light">
       <CalculatorForm />
     </MantineProvider>
   )

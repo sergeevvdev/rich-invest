@@ -19,6 +19,7 @@
     "@mantine/core": "^9.9.1",
     "@mantine/form": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
+    "@number-flow/react": "^0.6.2",
     "astro": "^7.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

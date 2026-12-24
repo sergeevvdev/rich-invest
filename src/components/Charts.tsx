@@ -22,7 +22,7 @@ const chartTypes = [
     names: ['Обычный платёж', 'Досрочный платёж'],
   },
 ] as const
-const colors = ['orange.7', 'forest.7']
+const colors = ['orange.7', 'ocean.7']
 const compact = new Intl.NumberFormat('ru-RU', {
   notation: 'compact',
   maximumFractionDigits: 1,
@@ -87,7 +87,7 @@ function ChartLine({ result, index }: { result: Result; index: 0 | 1 | 2 }) {
       lineChartProps={{ accessibilityLayer: true }}
       referenceLines={
         index === 0 && result.close
-          ? [{ x: result.close.month, color: 'forest.7' }]
+          ? [{ x: result.close.month, color: 'ocean.7' }]
           : undefined
       }
     />
@@ -98,7 +98,7 @@ function Composition({ result }: { result: Result }) {
   const { totals } = result
   const parts = [
     { name: 'Уже накоплено на старте', value: totals.C, color: 'blue.6' },
-    { name: 'Отложено из своих денег', value: totals.B, color: 'forest.7' },
+    { name: 'Отложено из своих денег', value: totals.B, color: 'ocean.7' },
     {
       name: 'Добавлено из свободного платежа',
       value: totals.Fc,
