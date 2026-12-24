@@ -1,4 +1,4 @@
-import { money } from './format.js'
+import { duration, money } from './format.js'
 import { $ } from './form.js'
 const charts = [
   ['Капитал и остаток ипотеки', 'Капитал', 'Остаток ипотеки', 'endC', 'endD'],
@@ -121,7 +121,7 @@ export function chart(a, index) {
     pos = Math.max(0, Math.min(j, count))
     const p = points[pos]
     const text =
-      (p.month ? 'Месяц ' + p.month : 'Начало расчёта') +
+      (p.month ? duration(p.month) : 'Начало расчёта') +
       '\n' +
       left +
       ': ' +

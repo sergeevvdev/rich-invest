@@ -29,9 +29,15 @@ with sync_playwright() as pw:
         assert el('#example-guide').is_visible()
         before=content('#highlights')
         el('#custom').press('Enter')
-        el('#inherit1').uncheck()
+        assert el('#phases input[type="checkbox"]').count()==0
+        assert el('#B1').input_value()==''
+        assert el('#B1').get_attribute('placeholder')=='55 000'
         el('#B1').fill('0')
         assert before!=content('#highlights')
+        el('#B1').fill('')
+        assert before==content('#highlights')
+        el('#B1').fill('0')
+        el('#B2').fill('20 000')
         el('#income_prepay').click()
         assert el('#B1').input_value()=='0'
         el('input[name="0"][value=c]').check()
@@ -41,15 +47,25 @@ with sync_playwright() as pw:
         assert el('tbody tr').count()==360
         fits()
         graph=el('#chart svg')
-        graph.hover()
-        assert el('#tip').is_visible()
+        for month, expected in [(14, '1 год 2 мес.'), (66, '5 лет 6 мес.')]:
+            x = graph.locator('polyline').first.evaluate(
+                '(line, month) => line.points.getItem(month).x', month
+            )
+            graph.hover(position={'x':x,'y':80})
+            assert el('#tip').inner_text().splitlines()[0]==expected
         graph.press('Home')
         assert 'Начало' in content('#tip')
         graph.press('ArrowRight')
-        assert 'Месяц1' in content('#tip')
+        assert el('#tip').inner_text().splitlines()[0]=='1 мес.'
         page.reload()
         assert el('#config').get_attribute('open') is None
         assert el('#B1').input_value()=='0'
+        assert el('#B2').input_value()=='20 000'
+        el('#B').fill('60 000')
+        assert el('#B3').input_value()==''
+        assert el('#B3').get_attribute('placeholder')=='60 000'
+        assert el('#B1').input_value()=='0'
+        assert el('#B2').input_value()=='20 000'
         for i in [1,2,3]:
             el('.tabs button').nth(i).click()
             fits()
@@ -68,7 +84,7 @@ with sync_playwright() as pw:
         assert 'Недостигнута' in content('#highlights')
         el('.tabs button').nth(1).click()
         graph.press('Home')
-        assert 'Месяц1' in content('#tip')
+        assert el('#tip').inner_text().splitlines()[0]=='1 мес.'
         el('#D').fill('0')
         el('#P').fill('0')
         assert 'Ипотекаужепогашена' in content('#highlights')

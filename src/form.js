@@ -1,4 +1,4 @@
-import { presets } from './model.js'
+import { example, presets } from './model.js'
 import { money } from './format.js'
 export const $ = (id) => document.getElementById(id)
 const icon = (d) =>
@@ -38,8 +38,7 @@ function radio(i, title, labels) {
 }
 function phase(n, title, info, content) {
   return `<div class="phase"><h3>Фаза ${n}. ${title}</h3>${info ? '<p>' + info + '</p>' : ''}${content}
-    <label><input type="checkbox" id="inherit${n}">Использовать общее пополнение</label>
-    ${field('B' + n, 'Базовое пополнение капитала в месяц', '₽', 'Без дохода капитала и освобождённого платежа.')}
+    ${field('B' + n, 'Базовое пополнение капитала в месяц', '₽', 'Оставьте пустым, чтобы применить общую сумму.')}
     <p id="split${n}"></p></div>`
 }
 $('phases').innerHTML =
@@ -84,15 +83,16 @@ export function sync(data, result) {
   for (const key of Object.keys(data)) {
     if (key === 'preset' || key === 'rules') continue
     const input = $(key)
-    if (key.length === 2) {
-      $('inherit' + key[1]).checked = input.disabled = data[key] === null
+    const isPhaseContribution = example[key] === null
+    if (isPhaseContribution) {
+      input.placeholder = result.errors?.B ? 'Общая сумма' : data.B.trim()
     }
-    const value = data[key] ?? data.B
+    const value = data[key] ?? ''
     if (input.value !== value) input.value = value
     const message = result.errors?.[key] || ''
     input.setAttribute('aria-invalid', !!message)
     if ($('error' + key)) $('error' + key).textContent = message
-    if (message && key.length === 2) $('config').open = true
+    if (message && isPhaseContribution) $('config').open = true
   }
   $('budget').hidden = result.input?.D > 0n
   for (const button of $('presets').children)

@@ -57,8 +57,7 @@ select {
 button,
 select,
 summary,
-input[type='radio'],
-input[type='checkbox'] {
+input[type='radio'] {
   cursor: pointer;
 }
 button,
@@ -238,8 +237,10 @@ legend {
   font-weight: 600;
   font-size: 16px;
 }
-.control:has(:disabled) {
-  opacity: 0.7;
+.control input::placeholder {
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 1;
 }
 .pair {
   display: grid;

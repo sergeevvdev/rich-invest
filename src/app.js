@@ -44,7 +44,10 @@ function render() {
 }
 function restore() {
   const state = db.read()
-  data = state?.data ?? { ...example }
+  data = { ...(state?.data ?? example) }
+  for (const [key, value] of Object.entries(data)) {
+    if (example[key] === null && value?.trim() === '') data[key] = null
+  }
   stamp = state?.lastModifiedAt
   render()
 }
@@ -62,9 +65,10 @@ document.addEventListener('input', ({ target: t }) => {
     const rules = data.rules.split('')
     rules[t.name] = t.value
     update({ rules: rules.join(''), preset: 'custom' })
-  } else if (t.type === 'checkbox') {
-    update({ ['B' + t.id.at(-1)]: t.checked ? null : data.B })
-  } else if (Object.hasOwn(example, t.id)) update({ [t.id]: t.value })
+  } else if (Object.hasOwn(example, t.id)) {
+    const value = example[t.id] === null && !t.value.trim() ? null : t.value
+    update({ [t.id]: value })
+  }
 })
 $('presets').onclick = (e) => {
   const preset = e.target.closest('button')?.id
