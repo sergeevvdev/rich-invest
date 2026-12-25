@@ -1,4 +1,17 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+const next = (page: Page) => page.getByRole('button', { name: /Далее/ }).click()
+const finish = (page: Page) =>
+  page.getByRole('button', { name: /Завершить/ }).click()
+const edit = (page: Page, name: string) =>
+  page
+    .locator('.fold-triggers')
+    .getByRole('button', { name: new RegExp(name) })
+    .click()
+const customize = (page: Page) =>
+  page.getByRole('button', { name: 'Настроить под себя' }).click()
+const amount = (page: Page) => page.locator('.result-value .rubles-exact')
+const baseline = (page: Page) => page.locator('.reference strong')
 
 for (const width of [1440, 360]) {
   test.describe(`calculator at ${width}px`, () => {
@@ -10,55 +23,48 @@ for (const width of [1440, 360]) {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
       await page.goto('/')
-      await expect(page.locator('.result-value .rubles-exact')).toHaveText(
-        '2 009 863 ₽',
-      )
-      await expect(page.locator('.comparison .baseline strong')).toHaveText(
-        '30 лет',
-      )
-      await expect(page.locator('.coverage strong')).toContainText(
+      await expect(amount(page)).toHaveText('2 009 863 ₽')
+      await expect(baseline(page)).toHaveText('30 лет')
+      await expect(page.locator('.milestone')).toContainText(
         'Ипотека закрывается раньше',
       )
+
+      const payment = page.getByLabel('Платёж по ипотеке')
+      await expect(payment).toHaveValue(/^36\s001,45$/)
+      await payment.fill('50000')
+      await expect(baseline(page)).not.toHaveText('30 лет')
+      await page.getByRole('button', { name: 'Рассчитать снова' }).click()
+      await expect(baseline(page)).toHaveText('30 лет')
+      await next(page)
       await page.getByLabel('Уже накоплено').fill('5000000')
-      await expect(page.locator('.coverage strong')).toContainText(
+      await expect(page.locator('.milestone')).toContainText(
         'Через 3 года 5 мес.',
       )
       await page.getByLabel('Уже накоплено').fill('5500000')
-      await expect(page.locator('.coverage strong')).toContainText(
-        'С первого месяца',
-      )
+      await expect(page.locator('.milestone')).toContainText('С первого месяца')
       await page.getByLabel('Уже накоплено').fill('0')
-      await expect(page.getByLabel('Платёж по ипотеке')).toHaveValue(
-        /^36\s001,45$/,
-      )
       await page.getByRole('button', { name: '3 000 ₽' }).click()
-      await expect(page.locator('.result-value .rubles-exact')).not.toHaveText(
-        '2 009 863 ₽',
-      )
-      await expect(page.locator('.comparison .baseline strong')).toHaveText(
-        '30 лет',
-      )
-
-      await page.getByLabel('Платёж по ипотеке').fill('50000')
-      await expect(page.locator('.comparison .baseline strong')).not.toHaveText(
-        '30 лет',
-      )
-      await page.getByRole('button', { name: 'Рассчитать снова' }).click()
-      await expect(page.locator('.comparison .baseline strong')).toHaveText(
-        '30 лет',
-      )
+      await expect(amount(page)).not.toHaveText('2 009 863 ₽')
+      await expect(baseline(page)).toHaveText('30 лет')
+      await page.getByRole('button', { name: /Назад/ }).click()
       await page.getByLabel('Осталось платить').fill('25')
-      await expect(page.locator('.comparison .baseline strong')).toHaveText(
-        '25 лет',
-      )
+      await expect(baseline(page)).toHaveText('25 лет')
+      await next(page)
+      await next(page)
+      await finish(page)
 
-      await page
-        .getByRole('link', { name: 'Настроить стратегию под себя' })
-        .click()
+      await expect(
+        page.locator('.fold-triggers [aria-expanded=true]'),
+      ).toHaveCount(0)
+      await edit(page, 'Капитал')
+      await expect(page.getByLabel('Могу откладывать в месяц')).toHaveValue(
+        '3 000',
+      )
+      await edit(page, 'Стратегия')
+      await customize(page)
       const phaseOne = page
-        .locator('.phase')
-        .first()
-        .getByLabel('Могу откладывать в месяц')
+        .locator('#phase-1')
+        .getByLabel('Откладывать в месяц')
       await expect(phaseOne).toHaveValue('3 000')
       await phaseOne.fill('0')
       await expect(phaseOne).toHaveValue('0')
@@ -66,8 +72,19 @@ for (const width of [1440, 360]) {
       await phaseOne.press('Tab')
       await expect(phaseOne).toHaveValue('3 000')
       await phaseOne.fill('4500')
+      await page
+        .getByRole('button', { name: 'Доход покрывает платёж', exact: true })
+        .click()
+      await expect(
+        page.locator('#phase-2').getByLabel('Откладывать в месяц'),
+      ).toHaveValue('3 000')
+      await page
+        .getByRole('button', { name: 'Пока платите сами', exact: true })
+        .click()
+      await expect(phaseOne).toHaveValue('4500')
 
-      await page.getByRole('button', { name: 'Графики и итоги' }).click()
+      await page.getByRole('button', { name: 'Свернуть', exact: true }).click()
+      await expect(page.locator('#edit-2')).toBeFocused()
       await expect(
         page.getByRole('tab', { name: 'Долг и сбережения' }),
       ).toBeVisible()
@@ -76,7 +93,6 @@ for (const width of [1440, 360]) {
       await expect(
         page.getByText('Сбережения на конец расчёта', { exact: true }),
       ).toBeVisible()
-
       await page
         .getByRole('button', { name: 'Подробный расчёт по месяцам' })
         .click()
@@ -89,18 +105,16 @@ for (const width of [1440, 360]) {
       ).toBeLessThanOrEqual(width)
 
       await page.reload()
-      await expect(page.locator('.comparison .baseline strong')).toHaveText(
-        '25 лет',
-      )
-      await page
-        .getByRole('link', { name: 'Настроить стратегию под себя' })
-        .click()
+      await expect(baseline(page)).toHaveText('25 лет')
+      await next(page)
+      await next(page)
+      await finish(page)
+      await edit(page, 'Стратегия')
+      await customize(page)
       await expect(phaseOne).toHaveValue('4500')
       await page.getByRole('button', { name: 'Сбросить настройки' }).click()
       await page.getByRole('button', { name: 'Сбросить', exact: true }).click()
-      await expect(page.locator('.comparison .baseline strong')).toHaveText(
-        '30 лет',
-      )
+      await expect(baseline(page)).toHaveText('30 лет')
       expect(errors).toEqual([])
     })
   })
@@ -109,7 +123,10 @@ for (const width of [1440, 360]) {
 test('the example and explanatory content are available without JavaScript', async ({
   browser,
 }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false })
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 900 },
+  })
   const page = await context.newPage()
   await page.goto('/')
   await expect(
@@ -117,9 +134,8 @@ test('the example and explanatory content are available without JavaScript', asy
       name: 'Как накопления помогают закрыть ипотеку',
     }),
   ).toBeVisible()
-  await expect(page.locator('.result-value .rubles-exact')).toHaveText(
-    '2 009 863 ₽',
-  )
+  await expect(amount(page)).toHaveText('2 009 863 ₽')
+  await expect(page.locator('#result')).toBeVisible()
   await context.close()
 })
 
@@ -131,8 +147,6 @@ test('switches both duration fields without changing the scenario', async ({
   const term = page.getByLabel('Осталось платить')
   const horizon = page.getByLabel('Период расчёта', { exact: true })
   const payment = page.getByLabel('Платёж по ипотеке')
-  const normalTerm = page.locator('.comparison .baseline strong')
-  const result = page.locator('.result-value .rubles-exact')
   const selectUnit = async (label: string, value: 'Лет' | 'Месяцев') => {
     await page.getByRole('combobox', { name: label }).click()
     await page.getByRole('option', { name: value, exact: true }).click()
@@ -145,7 +159,7 @@ test('switches both duration fields without changing the scenario', async ({
   const automaticPayment = await payment.inputValue()
   await selectUnit('Единицы оставшегося срока', 'Лет')
   await expect(term).toHaveValue('27 лет 10 мес.')
-  await expect(normalTerm).toHaveText('27 лет 10 мес.')
+  await expect(baseline(page)).toHaveText('27 лет 10 мес.')
   await expect(payment).toHaveValue(automaticPayment)
 
   await payment.fill('40000')
@@ -153,22 +167,24 @@ test('switches both duration fields without changing the scenario', async ({
   await expect(term).toHaveValue('334')
   await expect(payment).toHaveValue('40000')
 
-  const savings = await result.innerText()
+  await next(page)
+  const savings = await amount(page).textContent()
   await selectUnit('Единицы периода расчёта', 'Месяцев')
   await expect(horizon).toHaveValue('360')
-  await expect(result).toHaveText(savings)
+  expect(await amount(page).textContent()).toBe(savings)
   await horizon.fill('334')
   await selectUnit('Единицы периода расчёта', 'Лет')
   await expect(horizon).toHaveValue('27 лет 10 мес.')
   await page.reload()
-  await expect(horizon).toHaveValue('27 лет 10 мес.')
   await expect(payment).toHaveValue('40000')
+  await next(page)
+  await expect(horizon).toHaveValue('27 лет 10 мес.')
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360)
 })
 
-test('animates the amount, keeps the sticky comparison in sync, and remembers theme', async ({
+test('animates the amount, keeps the mobile comparison in sync, and remembers theme', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 900 })
@@ -179,28 +195,37 @@ test('animates the amount, keeps the sticky comparison in sync, and remembers th
   await page.goto('/')
   const root = page.locator('html')
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'light')
-  await expect(page.locator('.results-grid number-flow-react')).toHaveCount(1)
+  await expect(page.locator('#result number-flow-react')).toHaveCount(1)
   await expect(page.locator('.result-value .rubles')).toHaveAttribute(
     'data-live',
     'true',
   )
+  await next(page)
   await page.getByRole('button', { name: '5 000 ₽' }).click()
-  await expect(page.locator('.result-value .rubles-exact')).toHaveText(
-    '1 237 091 ₽',
-  )
-  await page.getByRole('link', { name: 'Настроить стратегию под себя' }).click()
-  const dock = page.getByRole('complementary', { name: 'Текущий результат' })
-  await expect(dock).toHaveAttribute('data-visible', 'true')
-  await expect(dock.locator('.rubles-exact')).toHaveText('1 237 091 ₽')
-  await expect(dock.locator('.baseline strong')).toHaveText('30 лет')
-  const phase = page
-    .locator('.phase')
-    .first()
-    .getByLabel('Могу откладывать в месяц')
-  await phase.fill('10000')
-  await expect(dock.locator('.rubles-exact')).toHaveText('2 009 863 ₽')
-  await dock.getByRole('link', { name: 'К расчёту' }).click()
-  await expect(dock).toHaveAttribute('data-visible', 'false')
+  const dock = page.getByRole('button', { name: /Ваш сценарий/ })
+  await expect(dock).toContainText('1 237 091 ₽')
+  await dock.click()
+  await expect(
+    page.getByRole('region', { name: 'Результат расчёта' }),
+  ).toBeVisible()
+  await expect(baseline(page)).toHaveText('30 лет')
+  await page.keyboard.press('Escape')
+  await expect(
+    page.getByRole('region', { name: 'Результат расчёта' }),
+  ).toBeHidden()
+
+  await next(page)
+  await finish(page)
+  await edit(page, 'Стратегия')
+  await customize(page)
+  const phase = page.locator('#phase-1')
+  await phase.getByLabel('Откладывать в месяц').fill('10000')
+  await expect(dock).toContainText('2 009 863 ₽')
+  await phase.getByLabel('Куда направлять доход?').click()
+  await page.getByRole('option', { name: 'Оставить в капитале' }).click()
+  await expect(dock).toContainText('5 662 533 ₽')
+  await page.getByRole('button', { name: 'Вернуть правила шаблона' }).click()
+  await expect(dock).toContainText('2 009 863 ₽')
   await page.getByRole('button', { name: 'Включить тёмную тему' }).click()
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
   await page.reload()

@@ -1,7 +1,7 @@
 import '@mantine/core/styles.css'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
-  Accordion,
   ActionIcon,
   Button,
   MantineProvider,
@@ -14,6 +14,7 @@ import {
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { simulate } from '../engine'
+import { amount } from '../format'
 import {
   contributionFields,
   initialPayment,
@@ -26,30 +27,30 @@ import {
 import { estimatePayment } from '../payment'
 import { convertDuration, parseFixed, toMonths } from '../validate'
 import { storage, ttl } from '../storage'
-import { ResultCard, ResultDock } from './ResultCard'
-import { MonthlyTable } from './MonthlyTable'
+import { ResultCard } from './ResultCard'
 import { PhaseEditor, strategyNames, strategyNotes } from './PhaseEditor'
+import { ParameterEditor, stepNames } from './ParameterEditor'
+import { Report } from './Report'
 
-const Charts = lazy(() => import('./Charts'))
 const theme = createTheme({
   primaryColor: 'ocean',
   colors: {
     ocean: [
-      '#eff8ff',
-      '#e4f1fa',
-      '#c3e3f4',
-      '#98cde6',
-      '#6bb5d8',
-      '#439cc7',
-      '#2882b1',
-      '#1d6a97',
-      '#175780',
-      '#164664',
+      '#eefaf6',
+      '#d8eee5',
+      '#a8dcca',
+      '#7bcab4',
+      '#55b29c',
+      '#2d9985',
+      '#138371',
+      '#006a59',
+      '#005646',
+      '#034437',
     ],
   },
   primaryShade: { light: 7, dark: 7 },
-  defaultRadius: 'sm',
-  fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
+  defaultRadius: 'md',
+  fontFamily: 'Inter, Segoe UI, DejaVu Sans, sans-serif',
 })
 const units = [
   { value: 'years', label: 'Лет' },
@@ -98,6 +99,11 @@ function ThemeSwitch() {
   )
 }
 
+function previewMoney(value: string) {
+  const parsed = parseFixed(value, 2)
+  return parsed == null ? '—' : amount(parsed) + ' ₽'
+}
+
 function CalculatorForm() {
   const form = useForm<FormValues>({
     initialValues: initial,
@@ -113,9 +119,17 @@ function CalculatorForm() {
   const calculated = 'rows' in result ? result : undefined
   const [stamp, setStamp] = useState<number>()
   const [available, setAvailable] = useState(true)
-  const [sections, setSections] = useState<string[]>([])
+  const [step, setStep] = useState(0)
+  const [finished, setFinished] = useState(false)
+  const [customOpen, setCustomOpen] = useState(false)
   const [resetOpened, setResetOpened] = useState(false)
   const [focusedContribution, setFocusedContribution] = useState<string>()
+  const [basePreset, setBasePreset] = useState<Preset | null>(null)
+  const wizard = useRef<HTMLElement>(null)
+  const stepHeading = useRef<HTMLHeadingElement>(null)
+  const reportHeading = useRef<HTMLHeadingElement>(null)
+  const customButton = useRef<HTMLButtonElement>(null)
+  const workspace = useRef<HTMLDivElement>(null)
   const db = useRef(storage())
 
   useEffect(() => {
@@ -139,6 +153,7 @@ function CalculatorForm() {
       if (Date.now() - stamp < ttl) return
       db.current.clear()
       form.setValues(initial)
+      setBasePreset(null)
       setStamp(undefined)
     }
     const timer = window.setTimeout(
@@ -168,29 +183,70 @@ function CalculatorForm() {
     setAvailable(db.current.available)
   }
 
+  function goToStep(next: number) {
+    flushSync(() => setStep(next))
+    stepHeading.current?.focus({ preventScroll: true })
+    if (window.matchMedia('(max-width: 760px)').matches) {
+      wizard.current?.scrollIntoView({ block: 'start' })
+    }
+  }
+
   function reset() {
     db.current.clear()
+    setBasePreset(null)
     form.setValues(initial)
     setStamp(undefined)
     setAvailable(db.current.available)
-    setSections([])
+    setStep(0)
+    setFinished(false)
+    setCustomOpen(false)
+    setFocusedContribution(undefined)
     setResetOpened(false)
+    window.scrollTo({ top: 0 })
   }
 
-  const isExample = Object.entries(initial).every(
-    ([key, value]) => form.values[key as keyof FormValues] === value,
-  )
   const isAutoTermInvalid =
     automatic && parseFixed(D, 2) !== 0n && toMonths(term, termUnit) == null
-  const setStrategy = (selected: string | null) => {
-    if (!selected || selected === 'custom') return
-    const next = selected as Preset
+  const invalidStep =
+    step === 0
+      ? isAutoTermInvalid || Boolean(errors?.D || errors?.r || errors?.P)
+      : step === 1 && Boolean(errors?.B || errors?.C || errors?.y || errors?.H)
+
+  function advance() {
+    if (invalidStep) {
+      wizard.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus()
+      return
+    }
+    if (step < 2) {
+      goToStep(step + 1)
+      return
+    }
+    const reveal = () => {
+      flushSync(() => setFinished(true))
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      reportHeading.current?.focus({ preventScroll: true })
+    }
+    const canMorph = !window.matchMedia(
+      '(max-width: 760px), (prefers-reduced-motion: reduce)',
+    ).matches
+    const target = workspace.current
+    if (canMorph && target && document.startViewTransition) {
+      target.dataset.morph = 'true'
+      const transition = document.startViewTransition(reveal)
+      const cleanup = () => delete target.dataset.morph
+      void transition.finished.then(cleanup, cleanup)
+    } else {
+      reveal()
+    }
+  }
+
+  function setStrategy(next: Preset) {
+    setBasePreset(next)
     change({ preset: next, rules: presets[next][2] })
   }
-  const goToPhases = () =>
-    setSections((current) =>
-      current.includes('phases') ? current : [...current, 'phases'],
-    )
+
   function field(
     key: 'D' | 'r' | 'P' | 'C' | 'y' | 'B',
     label: string,
@@ -217,201 +273,297 @@ function CalculatorForm() {
     )
   }
 
+  const mortgage = (
+    <div className="fields">
+      {field('D', 'Остаток долга', '₽')}
+      {field('r', 'Ставка по ипотеке', '%')}
+      <div className="term-field">
+        <label htmlFor="remaining">Осталось платить</label>
+        <div className="term-control" data-mixed={term.includes('мес.')}>
+          <SelectDuration
+            id="remaining"
+            value={term}
+            error={isAutoTermInvalid ? 'От 1 месяца до 100 лет' : undefined}
+            unit={termUnit}
+            unitLabel="Единицы оставшегося срока"
+            onValue={(term) => change({ term }, true)}
+            onUnit={(next) =>
+              change(
+                {
+                  term: convertDuration(term, termUnit, next),
+                  termUnit: next,
+                },
+                automatic,
+              )
+            }
+          />
+        </div>
+      </div>
+      <div>
+        {field(
+          'P',
+          'Платёж по ипотеке',
+          '₽',
+          automatic
+            ? 'Расчётный. Можно вписать платёж из банка.'
+            : 'Указан вручную.',
+        )}
+        {!automatic && (
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            onClick={() => change({}, true)}
+          >
+            Рассчитать снова
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+  const capital = (
+    <>
+      <div className="fields">
+        {field('B', 'Могу откладывать в месяц', '₽')}
+        {field('C', 'Уже накоплено', '₽')}
+        {field(
+          'y',
+          'Доходность для расчёта',
+          '%',
+          'Годовая ставка для сценария. Можно ввести 0%.',
+        )}
+        <div className="term-field">
+          <label htmlFor="horizon">Период расчёта</label>
+          <div className="term-control" data-mixed={H.includes('мес.')}>
+            <SelectDuration
+              id="horizon"
+              value={H}
+              unit={unit}
+              unitLabel="Единицы периода расчёта"
+              error={errors?.H}
+              onValue={(H) => change({ H })}
+              onUnit={(next) =>
+                change({ H: convertDuration(H, unit, next), unit: next })
+              }
+            />
+          </div>
+        </div>
+      </div>
+      <div className="quick" aria-label="Примеры ежемесячных сумм">
+        {['3 000', '5 000', '10 000'].map((value) => {
+          const selected = parseFixed(B, 2) === parseFixed(value, 2)
+          return (
+            <Button
+              key={value}
+              size="compact-sm"
+              radius="xl"
+              variant={selected ? 'filled' : 'light'}
+              aria-pressed={selected}
+              onClick={() => change({ B: value })}
+            >
+              <span>{value} ₽</span>
+            </Button>
+          )
+        })}
+      </div>
+    </>
+  )
+  const choices = (
+    <fieldset className="presets" aria-label="Готовые варианты стратегии">
+      {(Object.keys(presets) as Preset[]).map((id) => (
+        <label className="choice" key={id}>
+          <input
+            type="radio"
+            name="strategy"
+            checked={preset === id}
+            onChange={() => setStrategy(id)}
+          />
+          <span>
+            {strategyNames[id]}
+            <small>{strategyNotes[id]}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  )
+  const strategy = (
+    <>
+      <div className="strategy-header">
+        <h3>{customOpen ? 'Своя настройка' : 'Готовые варианты'}</h3>
+        <button
+          type="button"
+          className="personalize"
+          ref={customButton}
+          aria-expanded={customOpen}
+          aria-controls="custom-fold"
+          onClick={() => setCustomOpen((open) => !open)}
+        >
+          <span>
+            {customOpen ? 'К готовым вариантам' : 'Настроить под себя'}
+          </span>
+          <i className="fold-icon" aria-hidden="true" />
+        </button>
+      </div>
+      <div className="fold" data-open={!customOpen} inert={customOpen}>
+        <div className="fold-clip report-presets">{choices}</div>
+      </div>
+      <div
+        className="fold custom-fold"
+        id="custom-fold"
+        data-open={customOpen}
+        inert={!customOpen}
+      >
+        <div className="fold-clip">
+          <div className="phase-editor">
+            <div className="phase-head">
+              <div>
+                <h3>Распределение денег по этапам</h3>
+                <p>Выберите, что делать с доходом и сколько откладывать.</p>
+              </div>
+              {preset === 'custom' && basePreset && (
+                <button
+                  className="text-action"
+                  type="button"
+                  onClick={() => {
+                    setStrategy(basePreset)
+                    customButton.current?.focus({ preventScroll: true })
+                  }}
+                >
+                  Вернуть правила шаблона
+                </button>
+              )}
+            </div>
+            <PhaseEditor
+              scenario={scenario}
+              errors={errors}
+              focused={focusedContribution}
+              onFocus={setFocusedContribution}
+              onRule={(index, value) => {
+                const next =
+                  rules.slice(0, index) + value + rules.slice(index + 1)
+                const base = preset === 'custom' ? basePreset : preset
+                setBasePreset(base)
+                change({
+                  rules: next,
+                  preset: base && presets[base][2] === next ? base : 'custom',
+                })
+              }}
+              onContribution={(phase, value) =>
+                change({
+                  [contributionFields[phase - 1]]: value.trim() ? value : null,
+                })
+              }
+            />
+          </div>
+        </div>
+      </div>
+    </>
+  )
+  const custom =
+    preset === 'custom' ||
+    contributionFields.some((key) => scenario[key] != null)
+
   return (
     <>
-      <header className="site-header">
+      <header className="site-bar">
         <a className="brand" href="./">
-          <span aria-hidden="true"></span>Rich Invest
+          <span className="mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          Rich Invest
         </a>
+        <span className="site-caption">Калькулятор ипотеки</span>
         <nav className="header-actions">
-          <a className="guide-link" href="#how">
-            Как это работает
+          <a className="about-trigger" href="#how">
+            Как это работает{' '}
+            <span className="diagonal-arrow" aria-hidden="true" />
           </a>
           <ThemeSwitch />
         </nav>
       </header>
-      <div className="hero">
-        <h1>Ипотека и накопления</h1>
-        <p className="intro">Узнайте, что изменит ваш ежемесячный взнос.</p>
-      </div>
-      <ResultCard result={calculated} invalid={!!errors} annualRate={y} />
-      <div className="input-groups">
-        <section className="input-group" aria-labelledby="mortgage-heading">
-          <div className="card-heading">
-            <h2 id="mortgage-heading">Ипотека</h2>
-            {isExample && (
-              <span className="example-label">Заполнен пример</span>
-            )}
-          </div>
-          <div className="fields">
-            {field(
-              'D',
-              'Остаток долга',
-              '₽',
-              'Основной долг из приложения банка.',
-            )}
-            {field(
-              'r',
-              'Ставка по ипотеке',
-              '%',
-              'Годовая ставка по договору.',
-            )}
-            <div className="term-field">
-              <label htmlFor="remaining">Осталось платить</label>
-              <div className="term-control" data-mixed={term.includes('мес.')}>
-                <TextInput
-                  id="remaining"
-                  inputMode="numeric"
-                  value={term}
-                  aria-describedby="term-hint"
-                  error={
-                    isAutoTermInvalid ? 'От 1 месяца до 100 лет' : undefined
-                  }
-                  onChange={(event) =>
-                    change({ term: event.currentTarget.value }, true)
-                  }
-                />
-                <Select
-                  aria-label="Единицы оставшегося срока"
-                  allowDeselect={false}
-                  data={units}
-                  value={termUnit}
-                  onChange={(value) => {
-                    if (value !== 'years' && value !== 'months') return
-                    change(
-                      {
-                        term: convertDuration(term, termUnit, value),
-                        termUnit: value,
-                      },
-                      automatic,
-                    )
-                  }}
-                />
-              </div>
-              <p className="hint" id="term-hint">
-                Оставшийся срок из графика банка.
-              </p>
-            </div>
-            <div>
-              {field(
-                'P',
-                'Платёж по ипотеке',
-                '₽',
-                automatic
-                  ? 'Расчётный платёж. Можно вписать свой.'
-                  : 'Указан вручную.',
-              )}
-              {!automatic && (
-                <Button
-                  size="compact-xs"
-                  variant="subtle"
-                  onClick={() => change({}, true)}
-                >
-                  Рассчитать снова
-                </Button>
-              )}
-            </div>
-          </div>
-        </section>
-        <section className="input-group" aria-labelledby="savings-heading">
-          <h2 id="savings-heading">Сбережения</h2>
-          <div className="contribution">
-            {field(
-              'B',
-              'Могу откладывать в месяц',
-              '₽',
-              'Сумма сверх платежа по ипотеке.',
-            )}
-            <div className="quick" aria-label="Примеры ежемесячных сумм">
-              {['3 000', '5 000', '10 000'].map((value) => (
-                <Button
-                  key={value}
-                  size="compact-sm"
-                  radius="xl"
-                  variant={
-                    parseFixed(B, 2) === parseFixed(value, 2)
-                      ? 'filled'
-                      : 'light'
-                  }
-                  aria-pressed={parseFixed(B, 2) === parseFixed(value, 2)}
-                  onClick={() => change({ B: value })}
-                >
-                  {value} ₽
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="assumptions">
-            <div className="fields assumptions-fields">
-              {field('C', 'Уже накоплено', '₽')}
-              {field(
-                'y',
-                'Доход по сбережениям',
-                '%',
-                'Сколько закладываем за год. Можно ввести 0.',
-              )}
-              <div className="term-field">
-                <label htmlFor="horizon">Период расчёта</label>
-                <div className="term-control" data-mixed={H.includes('мес.')}>
-                  <TextInput
-                    id="horizon"
-                    inputMode="numeric"
-                    value={H}
-                    error={errors?.H}
-                    onChange={(event) =>
-                      change({ H: event.currentTarget.value })
-                    }
-                  />
-                  <Select
-                    aria-label="Единицы периода расчёта"
-                    allowDeselect={false}
-                    data={units}
-                    value={unit}
-                    onChange={(value) => {
-                      if (value !== 'years' && value !== 'months') return
-                      change({
-                        H: convertDuration(H, unit, value),
-                        unit: value,
-                      })
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-        <section className="input-group" aria-labelledby="strategy-heading">
-          <h2 id="strategy-heading">Стратегия</h2>
-          <div className="strategy-select">
-            <Select
-              label="Стратегия"
-              description={strategyNotes[preset]}
-              inputWrapperOrder={['label', 'input', 'description', 'error']}
-              allowDeselect={false}
-              value={preset}
-              error={errors?.rules}
-              data={Object.entries(strategyNames)
-                .filter(([id]) => id !== 'custom' || preset === 'custom')
-                .map(([value, label]) => ({ value, label }))}
-              onChange={setStrategy}
+      {!finished && (
+        <div className="intro">
+          <h1>
+            Закройте ипотеку <em>раньше.</em>
+          </h1>
+          <p>
+            Посмотрите, как регулярные взносы в капитал меняют срок ипотеки и
+            сколько денег может остаться после её закрытия.
+          </p>
+        </div>
+      )}
+      <div className="workspace" ref={workspace} data-finished={finished}>
+        <ResultCard result={calculated} annualRate={y} />
+        {finished ? (
+          <>
+            <ParameterEditor
+              previews={[
+                previewMoney(D) + (errors?.r ? '' : ' · ' + r.trim() + '%'),
+                previewMoney(B) + ' / мес.',
+                custom ? 'Своя настройка' : strategyNames[preset],
+              ]}
+              fields={[mortgage, capital, strategy]}
             />
-          </div>
-          <Button
-            component="a"
-            className="customize-link"
-            href="#phases"
-            onClick={goToPhases}
+            <Report result={calculated} heading={reportHeading} />
+          </>
+        ) : (
+          <section
+            className="wizard"
+            ref={wizard}
+            aria-label="Настроить расчёт"
           >
-            Настроить стратегию под себя <span aria-hidden="true"> ↓</span>
-          </Button>
-        </section>
+            <nav className="stepper" aria-label="Шаги расчёта">
+              {stepNames.map((name, index) => (
+                <button
+                  key={name}
+                  type="button"
+                  disabled={index > step}
+                  aria-current={index === step ? 'step' : undefined}
+                  onClick={() => goToStep(index)}
+                >
+                  <span aria-hidden="true">{index + 1}</span>
+                  {name}
+                </button>
+              ))}
+            </nav>
+            <div className="wizard-step" key={step}>
+              <h2 tabIndex={-1} ref={stepHeading}>
+                {stepNames[step]}
+              </h2>
+              <p>
+                {
+                  [
+                    'Введите данные из приложения или графика банка.',
+                    'Задайте сумму, которую сможете откладывать сверх ипотеки.',
+                    'Выберите, куда направлять доход от капитала.',
+                  ][step]
+                }
+              </p>
+              {[mortgage, capital, choices][step]}
+              {step === 2 && preset === 'custom' && (
+                <p className="saved-strategy">
+                  Используются сохранённые правила вашей стратегии.
+                </p>
+              )}
+            </div>
+            <div className="wizard-actions">
+              {step > 0 && (
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={() => goToStep(step - 1)}
+                >
+                  ← Назад
+                </button>
+              )}
+              <button className="primary" type="button" onClick={advance}>
+                {step === 2 ? 'Завершить ✓' : 'Далее →'}
+              </button>
+            </div>
+          </section>
+        )}
       </div>
-      <p className="scenario-note">
-        Условия и ставки постоянны. Налоги, комиссии и инфляция не учтены.
-        Фактический результат может отличаться.
-      </p>
-      <ResultDock result={calculated} invalid={!!errors} />
-
       <div className="settings-line">
         <span>
           {available
@@ -426,62 +578,6 @@ function CalculatorForm() {
           Сбросить настройки
         </Button>
       </div>
-
-      <Accordion
-        variant="default"
-        transitionDuration={320}
-        multiple
-        value={sections}
-        onChange={setSections}
-        className="details"
-      >
-        <Accordion.Item id="phases" value="phases">
-          <Accordion.Control>Настройки стратегии</Accordion.Control>
-          <Accordion.Panel>
-            <PhaseEditor
-              scenario={scenario}
-              errors={errors}
-              focused={focusedContribution}
-              onFocus={setFocusedContribution}
-              onRule={(index, value) =>
-                change({
-                  rules: rules.slice(0, index) + value + rules.slice(index + 1),
-                  preset: 'custom',
-                })
-              }
-              onContribution={(phase, value) =>
-                change({
-                  [contributionFields[phase - 1]]: value.trim() ? value : null,
-                })
-              }
-            />
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="graphs">
-          <Accordion.Control>Графики и итоги</Accordion.Control>
-          <Accordion.Panel>
-            {sections.includes('graphs') &&
-              (calculated ? (
-                <Suspense fallback={<p>Загружаем графики…</p>}>
-                  <Charts result={calculated} />
-                </Suspense>
-              ) : (
-                <p>Проверьте исходные данные.</p>
-              ))}
-          </Accordion.Panel>
-        </Accordion.Item>
-        <Accordion.Item value="schedule">
-          <Accordion.Control>Подробный расчёт по месяцам</Accordion.Control>
-          <Accordion.Panel>
-            {sections.includes('schedule') &&
-              (calculated ? (
-                <MonthlyTable result={calculated} />
-              ) : (
-                <p>Проверьте исходные данные.</p>
-              ))}
-          </Accordion.Panel>
-        </Accordion.Item>
-      </Accordion>
       <Modal
         opened={resetOpened}
         onClose={() => setResetOpened(false)}
@@ -498,6 +594,45 @@ function CalculatorForm() {
           <Button onClick={reset}>Сбросить</Button>
         </div>
       </Modal>
+    </>
+  )
+}
+
+function SelectDuration({
+  id,
+  value,
+  unit,
+  unitLabel,
+  error,
+  onValue,
+  onUnit,
+}: {
+  id: string
+  value: string
+  unit: Scenario['unit']
+  unitLabel: string
+  error?: string
+  onValue: (value: string) => void
+  onUnit: (unit: Scenario['unit']) => void
+}) {
+  return (
+    <>
+      <TextInput
+        id={id}
+        inputMode="numeric"
+        value={value}
+        error={error}
+        onChange={(event) => onValue(event.currentTarget.value)}
+      />
+      <Select
+        aria-label={unitLabel}
+        allowDeselect={false}
+        data={units}
+        value={unit}
+        onChange={(next) => {
+          if (next === 'years' || next === 'months') onUnit(next)
+        }}
+      />
     </>
   )
 }

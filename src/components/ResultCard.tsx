@@ -1,180 +1,191 @@
 import { useEffect, useRef, useState } from 'react'
-import { duration, money } from '../format'
+import { duration, money, roundedMoney } from '../format'
 import type { Result } from '../engine'
 import { AnimatedAmount } from './AnimatedAmount'
 
-function DurationTracks({ month, term }: { month: number; term: number }) {
+function DurationTracks({ result }: { result?: Result }) {
+  const close = result?.close
+  const term = result?.term
+  const scale = Math.max(close?.month ?? 0, term ?? 0, 1)
+  const timing = close
+    ? duration(close.month)
+    : result?.input.D === 0n
+      ? 'Уже закрыта'
+      : result
+        ? 'За период не закрыта'
+        : '—'
+
   return (
-    <div className="tracks" aria-label="Сравнение сроков ипотеки">
-      <div className="track">
-        <div>
-          <span>С вашей стратегией</span>
-          <strong>{duration(month)}</strong>
-        </div>
-        <div className="track-rail" aria-hidden="true">
-          <div style={{ width: Math.min(100, (month * 100) / term) + '%' }} />
-        </div>
+    <div className="timeline" aria-label="Сравнение сроков ипотеки">
+      <div className="timeline-top">
+        <p>С вашей стратегией</p>
+        <strong className="term" key={timing}>
+          {timing}
+        </strong>
       </div>
-      <div className="track baseline">
-        <div>
-          <span>Только платёж по графику</span>
-          <strong>{duration(term)}</strong>
-        </div>
-        <div className="track-rail" aria-hidden="true">
-          <div />
-        </div>
+      <div className="rail strategy-bar" aria-hidden="true">
+        <i style={{ width: ((close?.month ?? 0) * 100) / scale + '%' }} />
+      </div>
+      <div className="timeline-top reference">
+        <p>Только платёж по графику</p>
+        <strong>{term ? duration(term) : '—'}</strong>
+      </div>
+      <div className="rail reference-bar" aria-hidden="true">
+        <i style={{ width: ((term ?? 0) * 100) / scale + '%' }} />
       </div>
     </div>
   )
 }
 
-type ResultProps = { result?: Result; invalid: boolean }
-
 export function ResultCard({
   result,
   annualRate,
-  invalid,
-}: ResultProps & { annualRate: string }) {
+}: {
+  result?: Result
+  annualRate: string
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const summary = useRef<HTMLElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const dismiss = useRef<HTMLButtonElement>(null)
   const close = result?.close
-  const term = result?.term
-  const saved = result?.saved
   const first = result?.first
-  const closedBeforeStart = result?.input.D === 0n
-
-  return (
-    <section
-      className="results-grid"
-      id="result"
-      aria-label="Результат расчёта"
-      tabIndex={-1}
-    >
-      <div className="outcome glass">
-        <h2 className="outcome-label">
-          {close ? 'Останется к погашению' : 'Результат расчёта'}
-        </h2>
-        <div className="result-value" aria-live="polite">
-          {close ? (
-            <AnimatedAmount cents={close.endC} />
-          ) : invalid ? (
-            'Проверьте поля'
-          ) : closedBeforeStart ? (
-            'Ипотека уже закрыта'
-          ) : (
-            'Долг остаётся'
-          )}
-        </div>
-        <p className="outcome-context">
-          {close
-            ? saved != null && saved > 0
-              ? 'По расчёту ипотека закроется на ' +
-                duration(saved) +
-                ' раньше.'
-              : 'Погашение через ' + duration(close.month) + '.'
-            : invalid
-              ? 'После исправления полей расчёт обновится.'
-              : closedBeforeStart
-                ? 'Сбережения сейчас: ' + money(result?.input.C)
-                : 'На конец выбранного периода: ' + money(result?.last.endD)}
-        </p>
-        {close && (
-          <p className="outcome-note">
-            В эту сумму входят деньги, которые вы сами отложили.
-          </p>
-        )}
-      </div>
-      <div className="comparison glass">
-        <h2>Срок ипотеки</h2>
-        {term && close ? (
-          <DurationTracks month={close.month} term={term} />
-        ) : (
-          <p className="coverage">
-            {term && result
-              ? 'Только платёж по графику: ' + duration(term)
-              : close
-                ? 'По выбранной стратегии: ' + duration(close.month)
-                : 'Сравнение появится, когда известны оба срока.'}
-          </p>
-        )}
-        {result && !closedBeforeStart && (
-          <p className="coverage" aria-live="polite">
-            <strong>
-              {first
-                ? (first.month === 1
-                    ? 'С первого месяца'
-                    : 'Через ' + duration(first.month - 1)) +
-                  ' доход покроет весь платёж.'
-                : close
-                  ? 'Ипотека закрывается раньше, чем доход покроет весь платёж.'
-                  : 'Доход не покрывает весь платёж в этом периоде.'}
-            </strong>
-          </p>
-        )}
-        {result && (
-          <p className="scale-note">
-            В расчёте {annualRate.trim().replace('.', ',')}% годовых по
-            сбережениям.
-          </p>
-        )}
-      </div>
-    </section>
-  )
-}
-
-export function ResultDock({ result, invalid }: ResultProps) {
-  const [visible, setVisible] = useState(false)
-  const dock = useRef<HTMLElement>(null)
+  const alreadyClosed = result?.input.D === 0n
+  const capital = close?.endC ?? (alreadyClosed ? result.input.C : undefined)
+  const capitalLabel = !result ? 'Проверьте поля' : 'Долг остаётся'
+  const note = !result
+    ? 'После исправления полей расчёт обновится.'
+    : alreadyClosed
+      ? 'Ипотека уже закрыта. Показан начальный капитал.'
+      : close
+        ? 'Сумма включает взносы. Налоги, комиссии и инфляция не учтены.'
+        : 'Долг на конец расчёта: ' + money(result.last.endD)
+  const milestone = first
+    ? (first.month === 1
+        ? 'С первого месяца'
+        : 'Через ' + duration(first.month - 1)) + ' доход покроет весь платёж.'
+    : close
+      ? 'Ипотека закрывается раньше, чем доход покроет весь платёж.'
+      : 'Доход не покрывает весь платёж в этом периоде.'
 
   useEffect(() => {
-    const target = document.querySelector('.result-value')
-    if (!target || !dock.current) return
-    const panel = dock.current
+    const target = summary.current
+    if (!target) return
     const observer = new IntersectionObserver(([entry]) =>
-      setVisible(!entry.isIntersecting),
-    )
-    const size = new ResizeObserver(() =>
-      document.documentElement.style.setProperty(
-        '--result-dock-height',
-        panel.offsetHeight + 'px',
-      ),
+      setPinned(!entry.isIntersecting && entry.boundingClientRect.bottom < 0),
     )
     observer.observe(target)
-    size.observe(panel)
-    return () => {
-      observer.disconnect()
-      size.disconnect()
-      document.documentElement.style.removeProperty('--result-dock-height')
-    }
+    return () => observer.disconnect()
   }, [])
 
-  const close = result?.close
-  const term = result?.term
+  useEffect(() => {
+    if (!expanded) return
+    dismiss.current?.focus({ preventScroll: true })
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setExpanded(false)
+      toggle.current?.focus({ preventScroll: true })
+    }
+    const mobile = window.matchMedia('(max-width: 760px)')
+    const collapse = () => setExpanded(false)
+    mobile.addEventListener('change', collapse)
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      mobile.removeEventListener('change', collapse)
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [expanded])
+
   return (
-    <aside
-      ref={dock}
-      className="result-dock"
-      inert={!visible}
-      data-visible={visible}
-      aria-label="Текущий результат"
-    >
-      <div className="dock-value">
-        <span>{close ? 'Останется к погашению' : 'По расчёту'}</span>
-        <strong>
-          {close ? (
-            <AnimatedAmount cents={close.endC} />
-          ) : invalid ? (
-            'Проверьте поля'
-          ) : result?.input.D === 0n ? (
-            'Ипотека закрыта'
-          ) : (
-            'Долг остаётся'
+    <>
+      <section
+        className="summary"
+        data-expanded={expanded}
+        id="result"
+        aria-label="Результат расчёта"
+        ref={summary}
+      >
+        <div className="summary-inner">
+          <div className="summary-top">
+            <p className="summary-kicker">
+              <span aria-hidden="true" />
+              Ваш сценарий
+            </p>
+            {result && (
+              <p className="yield">
+                {annualRate.trim().replace('.', ',')}% годовых в расчёте
+              </p>
+            )}
+            {expanded && (
+              <button
+                type="button"
+                ref={dismiss}
+                className="dock-close"
+                aria-label="Свернуть итог"
+                onClick={() => {
+                  setExpanded(false)
+                  toggle.current?.focus({ preventScroll: true })
+                }}
+              >
+                ×
+              </button>
+            )}
+          </div>
+          <div className="balance-block">
+            <p className="balance-label">
+              {alreadyClosed
+                ? 'Капитал на начало расчёта'
+                : 'Останется после закрытия ипотеки'}
+            </p>
+            <div
+              className="result-value"
+              data-message={capital == null}
+              aria-live="polite"
+            >
+              {capital == null ? (
+                capitalLabel
+              ) : (
+                <AnimatedAmount cents={capital} />
+              )}
+            </div>
+          </div>
+          <DurationTracks result={result} />
+          {result && !alreadyClosed && (
+            <p className="milestone" aria-live="polite">
+              <span className="milestone-icon" aria-hidden="true">
+                <i className="diagonal-arrow" />
+              </span>
+              <span key={milestone}>{milestone}</span>
+            </p>
           )}
-        </strong>
-        {close && !term && <span>Через {duration(close.month)}</span>}
-      </div>
-      {term && close && <DurationTracks month={close.month} term={term} />}
-      <a href="#result">
-        К расчёту <span aria-hidden="true">↑</span>
-      </a>
-    </aside>
+          <p className="summary-note">{note}</p>
+        </div>
+      </section>
+      <button
+        type="button"
+        ref={toggle}
+        className="result-dock"
+        data-pinned={pinned}
+        aria-controls="result"
+        aria-expanded={expanded}
+        onClick={() => {
+          if (window.matchMedia('(max-width: 760px)').matches) {
+            setExpanded((open) => !open)
+          } else {
+            summary.current?.scrollIntoView({ block: 'center' })
+          }
+        }}
+      >
+        <span>
+          <small>Ваш сценарий</small>
+          <strong>
+            {capital == null ? capitalLabel : roundedMoney(capital)}
+          </strong>
+        </span>
+        {close && <span className="dock-term">{duration(close.month)}</span>}
+        <i aria-hidden="true">↑</i>
+      </button>
+    </>
   )
 }
