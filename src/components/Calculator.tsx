@@ -28,7 +28,6 @@ import { storage, ttl } from '../storage'
 import { ResultCard } from './ResultCard'
 import { PhaseEditor, strategyNames, strategyNotes } from './PhaseEditor'
 import { Report } from './Report'
-import { IrisBackdrop } from './IrisBackdrop'
 
 const theme = createTheme({
   primaryColor: 'ocean',
@@ -110,17 +109,6 @@ function CalculatorForm() {
   )
   const errors = result.errors
   const calculated = 'rows' in result ? result : undefined
-  const resultKey = calculated
-    ? [
-        calculated.close?.month,
-        calculated.close?.endC,
-        calculated.term,
-        calculated.last.endD,
-        calculated.last.endC,
-        calculated.first?.month,
-      ].join(':')
-    : null
-  const [edited, setEdited] = useState(false)
   const [stamp, setStamp] = useState<number>()
   const [available, setAvailable] = useState(true)
   const [customOpen, setCustomOpen] = useState(false)
@@ -150,7 +138,6 @@ function CalculatorForm() {
     const expire = () => {
       if (Date.now() - stamp < ttl) return
       db.current.clear()
-      setEdited(false)
       form.setValues(initial)
       setBasePreset(null)
       setStamp(undefined)
@@ -174,7 +161,6 @@ function CalculatorForm() {
       next.automatic = true
       next.P = estimatePayment(next, next)
     }
-    setEdited(true)
     form.setValues(next)
     const { term, termUnit, automatic, ...input } = next
     setStamp(
@@ -186,7 +172,6 @@ function CalculatorForm() {
   function reset() {
     db.current.clear()
     setBasePreset(null)
-    setEdited(false)
     form.setValues(initial)
     setStamp(undefined)
     setAvailable(db.current.available)
@@ -418,7 +403,7 @@ function CalculatorForm() {
   )
   return (
     <>
-      <IrisBackdrop resultKey={resultKey} edited={edited} />
+      <div className="page-gradient" aria-hidden="true" />
       <div className="appearance">
         <ThemeSwitch />
       </div>

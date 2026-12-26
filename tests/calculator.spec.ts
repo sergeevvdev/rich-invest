@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 const customize = (page: Page) =>
   page.getByRole('button', { name: 'Настроить под себя' }).click()
 const amount = (page: Page) => page.locator('.result-value .rubles-exact')
-const baseline = (page: Page) => page.locator('.reference strong')
+const baseline = (page: Page) => page.locator('#result .reference strong')
 
 for (const width of [1440, 360]) {
   test.describe(`calculator at ${width}px`, () => {
@@ -17,7 +17,7 @@ for (const width of [1440, 360]) {
       await page.goto('/')
       await expect(amount(page)).toHaveText('2 009 863 ₽')
       await expect(baseline(page)).toHaveText('30 лет')
-      await expect(page.locator('.milestone')).toContainText(
+      await expect(page.locator('#result .milestone')).toContainText(
         'Ипотека закрывается раньше',
       )
 
@@ -28,11 +28,13 @@ for (const width of [1440, 360]) {
       await page.getByRole('button', { name: 'Рассчитать снова' }).click()
       await expect(baseline(page)).toHaveText('30 лет')
       await page.getByLabel('Уже накоплено').fill('5000000')
-      await expect(page.locator('.milestone')).toContainText(
+      await expect(page.locator('#result .milestone')).toContainText(
         'Через 3 года 5 мес.',
       )
       await page.getByLabel('Уже накоплено').fill('5500000')
-      await expect(page.locator('.milestone')).toContainText('С первого месяца')
+      await expect(page.locator('#result .milestone')).toContainText(
+        'С первого месяца',
+      )
       await page.getByLabel('Уже накоплено').fill('0')
       await page.getByRole('button', { name: '3 000 ₽' }).click()
       await expect(amount(page)).not.toHaveText('2 009 863 ₽')
@@ -182,31 +184,31 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
     'true',
   )
   await page.getByRole('button', { name: '5 000 ₽' }).click()
-  const result = page.getByRole('region', { name: 'Результат расчёта' })
+  const result = page.locator('#result')
+  const compact = page.locator('#compact-result')
   await expect(amount(page)).toHaveText('1 237 091 ₽')
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-  await expect(result).toHaveAttribute('data-compact', 'false')
+  await expect(compact).toHaveAttribute('data-visible', 'false')
   const fullHeight = await result.evaluate((card) => card.offsetHeight)
-  await page.locator('.summary-slot').evaluate((slot) => {
+  await result.evaluate((card) => {
     window.scrollBy({
-      top: slot.getBoundingClientRect().bottom - 50,
+      top: card.getBoundingClientRect().bottom + 8,
       behavior: 'instant',
     })
   })
-  await expect(result).toHaveAttribute('data-compact', 'true')
+  await expect(compact).toHaveAttribute('data-visible', 'true')
+  await expect(compact).toBeInViewport()
   await expect(
-    result.getByText('Останется после закрытия ипотеки'),
+    compact.getByText('Останется после закрытия ипотеки'),
   ).toBeVisible()
-  await expect(result.getByText('С вашей стратегией')).toBeVisible()
-  await expect(result.getByText('Только платёж по графику')).toBeVisible()
-  await expect(result.getByText(/доход покроет весь платёж/)).toBeVisible()
-  await expect(baseline(page)).toHaveText('30 лет')
-  expect(await result.evaluate((card) => card.offsetHeight)).toBeLessThan(
+  await expect(compact.getByText('С вашей стратегией')).toBeVisible()
+  await expect(compact.getByText('Только платёж по графику')).toBeVisible()
+  await expect(compact.getByText(/доход покроет весь платёж/)).toBeVisible()
+  expect(await compact.evaluate((card) => card.offsetHeight)).toBeLessThan(
     fullHeight,
   )
-  await expect(page.locator('.result-dock')).toHaveCount(0)
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
-  await expect(result).toHaveAttribute('data-compact', 'false')
+  await expect(compact).toBeHidden()
 
   await customize(page)
   const phase = page.locator('#phase-1')
@@ -223,66 +225,30 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
 })
 
-test('keeps inputs on one page while scrolling and lets a sphere pulse finish', async ({
+test('shows the compact result only once the full card leaves the viewport', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.addInitScript(() => {
-    const gradient = CanvasRenderingContext2D.prototype.createLinearGradient
-    CanvasRenderingContext2D.prototype.createLinearGradient = function (
-      ...points
-    ) {
-      if (this.canvas.classList.contains('iris-canvas')) {
-        this.canvas.dataset.lastPulseFrame = String(performance.now())
-      }
-      return gradient.apply(this, points)
-    }
-  })
-  await page.clock.install()
   await page.goto('/')
-  const canvas = page.locator('.iris-canvas')
-  await expect(page.locator('.result-value .rubles')).toHaveAttribute(
-    'data-live',
-    'true',
+  const full = page.locator('#result')
+  const compact = page.locator('#compact-result')
+  await expect(page.locator('.iris-canvas')).toHaveCount(0)
+  await expect(compact).toBeHidden()
+  await page
+    .getByRole('button', { name: 'Подробный расчёт по месяцам' })
+    .click()
+  const edge = await full.evaluate(
+    (card) => card.getBoundingClientRect().bottom + scrollY,
   )
-  await expect(canvas).toHaveCSS('opacity', '0.6')
-  await expect
-    .poll(() =>
-      canvas.evaluate((surface: HTMLCanvasElement) => {
-        const pixels = surface
-          .getContext('2d')!
-          .getImageData(280, 400, 180, 160).data
-        return pixels.some((channel, index) => index % 4 === 3 && channel >= 25)
-      }),
-    )
-    .toBe(true)
-  await expect(canvas).not.toHaveAttribute('data-last-pulse-frame')
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
-  )
-  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
-  await expect(page.locator('#result')).toHaveAttribute('data-compact', 'true')
-  await expect(page.locator('#result .reference')).toBeVisible()
-  await expect(
-    page.getByRole('heading', { name: 'Ипотека', exact: true }),
-  ).toBeVisible()
-  const contribution = page.getByLabel('Могу откладывать в месяц')
-  await contribution.fill('5000')
-  await expect(amount(page)).toHaveText('1 237 091 ₽')
-  await page.clock.runFor(250)
-  const firstFrame = Number(await canvas.getAttribute('data-last-pulse-frame'))
-  expect(firstFrame).toBeGreaterThan(0)
-  await contribution.fill('10000')
-  await expect(amount(page)).toHaveText('2 009 863 ₽')
-  await page.clock.runFor(1350)
-  const lastFrame = await canvas.getAttribute('data-last-pulse-frame')
-  expect(Number(lastFrame) - firstFrame).toBeLessThan(1120)
-  await page.clock.runFor(400)
-  await expect(canvas).toHaveAttribute('data-last-pulse-frame', lastFrame!)
-  await contribution.fill('5000')
-  await page.clock.runFor(220)
-  expect(
-    Number(await canvas.getAttribute('data-last-pulse-frame')),
-  ).toBeGreaterThan(Number(lastFrame))
+  const scroll = (top: number) =>
+    page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top)
+  await scroll(edge - 40)
+  await expect(full).toBeInViewport()
+  await expect(compact).toBeHidden()
+  await scroll(edge + 10)
+  await expect(full).not.toBeInViewport()
+  await expect(compact).toBeInViewport()
+  await scroll(edge - 40)
+  await expect(compact).toBeHidden()
+  await expect(full).toBeInViewport()
 })

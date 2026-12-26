@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { duration, money } from '../format'
+import { duration, money, roundedMoney } from '../format'
 import type { Result } from '../engine'
 import { AnimatedAmount } from './AnimatedAmount'
 
@@ -46,7 +45,7 @@ export function ResultCard({
   annualRate: string
 }) {
   const [compact, setCompact] = useState(false)
-  const slot = useRef<HTMLDivElement>(null)
+  const dock = useRef<HTMLElement>(null)
   const summary = useRef<HTMLElement>(null)
   const close = result?.close
   const first = result?.first
@@ -69,91 +68,44 @@ export function ResultCard({
       : 'Доход не покрывает весь платёж в этом периоде.'
 
   useEffect(() => {
-    const host = slot.current
     const card = summary.current
-    if (!host || !card) return
+    const banner = dock.current
+    if (!card || !banner) return
     const root = document.documentElement
-    const mobile = window.matchMedia('(max-width: 760px)')
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let transition: Animation | undefined
     let frame = 0
-    let condensed = card.dataset.compact === 'true'
 
     function measure() {
       frame = 0
-      if (!host || !card) return
-      const bounds = host.getBoundingClientRect()
-      // Keep the open column free while the desktop form is still alongside the result.
-      const next = mobile.matches ? bounds.bottom <= 140 : bounds.top <= 24
-      if (next === condensed) return
-      if (next)
-        host.style.setProperty('--result-height', card.offsetHeight + 'px')
-      const before = card.getBoundingClientRect()
-      transition?.cancel()
-      condensed = next
-      flushSync(() => setCompact(next))
-      if (reduceMotion.matches) return
-
-      const after = card.getBoundingClientRect()
-      const visibleBefore =
-        Math.min(before.bottom, window.innerHeight) - Math.max(before.top, 0)
-      const visibleAfter =
-        Math.min(after.bottom, window.innerHeight) - Math.max(after.top, 0)
-      if (
-        visibleBefore <= 0 ||
-        visibleAfter <= 0 ||
-        !after.width ||
-        !after.height
-      )
-        return
-
-      // Interpolate from the visible position, including when scrolling reverses mid-transition.
-      transition = card.animate(
-        [
-          {
-            transformOrigin: 'top left',
-            transform: `translate(${before.left - after.left}px, ${Math.max(0, before.top) - Math.max(0, after.top)}px) scale(${before.width / after.width}, ${visibleBefore / visibleAfter})`,
-          },
-          { transformOrigin: 'top left', transform: 'none' },
-        ],
-        { duration: 360, easing: 'cubic-bezier(.22, 1, .32, 1)' },
-      )
+      if (card) setCompact(card.getBoundingClientRect().bottom <= 0)
     }
-
     function schedule() {
       if (!frame) frame = requestAnimationFrame(measure)
     }
-
     const observer = new ResizeObserver(() => {
-      if (card.dataset.compact === 'true') {
-        root.style.setProperty(
-          '--result-clearance',
-          card.offsetHeight + 20 + 'px',
-        )
-      }
+      root.style.setProperty(
+        '--result-clearance',
+        banner.offsetHeight + 20 + 'px',
+      )
       schedule()
     })
     observer.observe(card)
-    observer.observe(host)
+    observer.observe(banner)
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     schedule()
-
     return () => {
       observer.disconnect()
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
       cancelAnimationFrame(frame)
-      transition?.cancel()
       root.style.removeProperty('--result-clearance')
     }
   }, [])
 
   return (
-    <div className="summary-slot" ref={slot}>
+    <div className="summary-slot">
       <section
         className="summary"
-        data-compact={compact}
         id="result"
         aria-label="Результат расчёта"
         ref={summary}
@@ -205,6 +157,30 @@ export function ResultCard({
             </p>
           )}
           <p className="summary-note">{note}</p>
+        </div>
+      </section>
+      <section
+        className="summary compact-summary"
+        id="compact-result"
+        ref={dock}
+        data-compact="true"
+        data-visible={compact}
+        aria-hidden={!compact}
+        aria-label="Краткий результат расчёта"
+      >
+        <div className="summary-inner">
+          <div className="balance-block">
+            <p className="balance-label">
+              {alreadyClosed
+                ? 'Капитал на начало расчёта'
+                : 'Останется после закрытия ипотеки'}
+            </p>
+            <div className="result-value">
+              {capital == null ? capitalLabel : roundedMoney(capital)}
+            </div>
+          </div>
+          <DurationTracks result={result} />
+          {result && !alreadyClosed && <p className="milestone">{milestone}</p>}
         </div>
       </section>
     </div>
