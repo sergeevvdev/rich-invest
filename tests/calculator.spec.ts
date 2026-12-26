@@ -95,6 +95,16 @@ for (const width of [1440, 360]) {
       await expect(
         page.getByText('Сбережения на конец расчёта', { exact: true }),
       ).toBeVisible()
+      const composition = page.getByRole('tabpanel', {
+        name: 'Состав сбережений',
+      })
+      await expect(composition.locator('dd')).toHaveCount(9)
+      await expect(
+        composition.getByText('Весь доход от сбережений'),
+      ).toBeVisible()
+      await expect(
+        composition.getByText('Из дохода ушло на ипотеку'),
+      ).toBeVisible()
       await page
         .getByRole('button', { name: 'Подробный расчёт по месяцам' })
         .click()

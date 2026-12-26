@@ -102,28 +102,41 @@ function Composition({ result }: { result: Result }) {
   const parts = [
     { name: 'Было в начале', value: totals.C, color: 'gray.6' },
     {
-      name: 'Отложили из своих денег',
-      value: totals.B + totals.Fc,
+      name: 'Откладывали каждый месяц',
+      value: totals.B,
       color: 'ocean.7',
+    },
+    {
+      name: 'Отложили из прежнего платежа по ипотеке',
+      value: totals.Fc,
+      color: 'orange.7',
     },
     {
       name: 'Доход, который оставили в сбережениях',
       value: totals.Gc,
       color: 'teal.7',
     },
-  ].filter((part) => part.value > 0n)
+  ]
+  const incomeMetrics = [
+    { name: 'Весь доход от сбережений', value: totals.G },
+    { name: 'Из дохода ушло на ипотеку', value: result.income },
+    { name: 'Из дохода оставили на расходы', value: totals.Go },
+    { name: 'Доход за месяц на итоговую сумму', value: result.potential },
+  ]
   return (
     <>
       {totals.endC > 0n ? (
         <Progress.Root size="lg" aria-label="Состав сбережений">
-          {parts.map((part) => (
-            <Progress.Section
-              key={part.name}
-              color={part.color}
-              value={(Number(part.value) * 100) / Number(totals.endC)}
-              aria-label={part.name}
-            />
-          ))}
+          {parts
+            .filter((part) => part.value > 0n)
+            .map((part) => (
+              <Progress.Section
+                key={part.name}
+                color={part.color}
+                value={(Number(part.value) * 100) / Number(totals.endC)}
+                aria-label={part.name}
+              />
+            ))}
         </Progress.Root>
       ) : (
         <p>На конец расчёта сбережений нет.</p>
@@ -150,6 +163,19 @@ function Composition({ result }: { result: Result }) {
           <dd>{money(totals.endC)}</dd>
         </div>
       </dl>
+      <h3 className="composition-income">Что принесли сбережения</h3>
+      <dl className="report-metrics">
+        {incomeMetrics.map(({ name, value }) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{money(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="composition-note">
+        Доход за месяц рассчитан по той же ставке на сумму сбережений в конце
+        расчёта.
+      </p>
     </>
   )
 }

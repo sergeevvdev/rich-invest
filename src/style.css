@@ -558,6 +558,14 @@ h2:focus {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+.composition-income {
+  font-size: 15px;
+  margin-top: 20px;
+}
+.composition-note {
+  color: var(--quiet);
+  font-size: 12px;
+}
 .metric-dot {
   display: inline-block;
   width: 8px;
