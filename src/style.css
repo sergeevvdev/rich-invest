@@ -332,6 +332,13 @@ h2:focus {
     0 1px 7px #141f302e;
   animation: arrive 0.8s 0.11s var(--ease) both;
 }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .summary {
+    background: #172235b8;
+    -webkit-backdrop-filter: blur(28px) saturate(135%);
+    backdrop-filter: blur(28px) saturate(135%);
+  }
+}
 .summary::before,
 .summary::after {
   content: '';
@@ -346,7 +353,7 @@ h2:focus {
     radial-gradient(ellipse at 87% 2%, #8cadb959, transparent 62%),
     radial-gradient(ellipse at 103% 85%, #5970c75c, transparent 62%),
     radial-gradient(ellipse at 15% 100%, #5764a64d, transparent 62%),
-    linear-gradient(119deg, #24283a, #191d2b 67%, #171a25);
+    linear-gradient(119deg, #252b404d, #191d2b0d 67%, #171a2533);
   border: 1px solid #c8eff129;
 }
 .summary::after {
