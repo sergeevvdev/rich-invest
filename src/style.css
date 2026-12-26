@@ -1495,7 +1495,7 @@ html:has(.summary[data-compact='true']) {
   z-index: 4;
   border-radius: 15px;
   pointer-events: none;
-  animation: compact-result-in 0.25s var(--ease) both;
+  animation: none;
 }
 .workspace .summary[data-compact='true'] .summary-inner {
   display: grid;
@@ -1536,16 +1536,6 @@ html:has(.summary[data-compact='true']) {
 .summary[data-compact='true'] .milestone {
   font-size: 11px;
   padding: 5px 8px;
-}
-@keyframes compact-result-in {
-  from {
-    opacity: 0.8;
-    transform: translateY(-7px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 @media (max-width: 760px) {
   html {
