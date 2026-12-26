@@ -334,9 +334,8 @@ h2:focus {
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .summary {
-    background: #172235b8;
-    -webkit-backdrop-filter: blur(28px) saturate(135%);
-    backdrop-filter: blur(28px) saturate(135%);
+    -webkit-backdrop-filter: blur(4px) saturate(135%);
+    backdrop-filter: blur(4px) saturate(135%);
   }
 }
 .summary::before,
@@ -355,13 +354,6 @@ h2:focus {
     radial-gradient(ellipse at 15% 100%, #5764a64d, transparent 62%),
     linear-gradient(119deg, #252b404d, #191d2b0d 67%, #171a2533);
   border: 1px solid #c8eff129;
-}
-.summary::after {
-  /* Fine grain over the light, behind all result content. */
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='%23fff' d='M0 0h160v160H0z' filter='url(%23grain)'/%3E%3C/svg%3E");
-  mask-image: radial-gradient(ellipse at 82% 18%, #000 12%, #0007 63%, #0002);
-  mix-blend-mode: soft-light;
-  opacity: 0.8;
 }
 .summary-inner {
   padding: clamp(22px, 2.6vw, 39px);
@@ -456,9 +448,6 @@ h2:focus {
   display: block;
   height: 100%;
   border-radius: inherit;
-}
-.strategy-bar {
-  box-shadow: inset 0 1px 1px #0007;
 }
 .strategy-bar i {
   width: 0;

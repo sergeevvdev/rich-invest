@@ -106,17 +106,6 @@ export function ResultCard({
     <div className="summary-slot">
       <section className="summary" id="result" aria-label="Результат расчёта">
         <div className="summary-inner">
-          <div className="summary-top">
-            <p className="summary-kicker">
-              <span aria-hidden="true" />
-              Ваш результат
-            </p>
-            {result && (
-              <p className="yield">
-                {annualRate.trim().replace('.', ',')}% годовых в расчёте
-              </p>
-            )}
-          </div>
           <div className="balance-block">
             <p className="balance-label">
               {alreadyClosed
