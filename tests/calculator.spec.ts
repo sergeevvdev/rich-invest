@@ -15,7 +15,7 @@ const baseline = (page: Page) => page.locator('.reference strong')
 
 for (const width of [1440, 360]) {
   test.describe(`calculator at ${width}px`, () => {
-    test.use({ viewport: { width, height: 900 } })
+    test.use({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
 
     test('calculates, edits a strategy, opens details, and restores state', async ({
       page,
@@ -202,17 +202,31 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   )
   await next(page)
   await page.getByRole('button', { name: '5 000 ₽' }).click()
-  const dock = page.getByRole('button', { name: /Ваш сценарий/ })
-  await expect(dock).toContainText('1 237 091 ₽')
-  await dock.click()
+  const result = page.getByRole('region', { name: 'Результат расчёта' })
+  await expect(amount(page)).toHaveText('1 237 091 ₽')
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(result).toHaveAttribute('data-compact', 'false')
+  const fullHeight = await result.evaluate((card) => card.offsetHeight)
+  await page.locator('.summary-slot').evaluate((slot) => {
+    window.scrollBy({
+      top: slot.getBoundingClientRect().bottom - 50,
+      behavior: 'instant',
+    })
+  })
+  await expect(result).toHaveAttribute('data-compact', 'true')
   await expect(
-    page.getByRole('region', { name: 'Результат расчёта' }),
+    result.getByText('Останется после закрытия ипотеки'),
   ).toBeVisible()
+  await expect(result.getByText('С вашей стратегией')).toBeVisible()
+  await expect(result.getByText('Только платёж по графику')).toBeVisible()
+  await expect(result.getByText(/доход покроет весь платёж/)).toBeVisible()
   await expect(baseline(page)).toHaveText('30 лет')
-  await page.keyboard.press('Escape')
-  await expect(
-    page.getByRole('region', { name: 'Результат расчёта' }),
-  ).toBeHidden()
+  expect(await result.evaluate((card) => card.offsetHeight)).toBeLessThan(
+    fullHeight,
+  )
+  await expect(page.locator('.result-dock')).toHaveCount(0)
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  await expect(result).toHaveAttribute('data-compact', 'false')
 
   await next(page)
   await finish(page)
@@ -220,12 +234,12 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   await customize(page)
   const phase = page.locator('#phase-1')
   await phase.getByLabel('Откладывать в месяц').fill('10000')
-  await expect(dock).toContainText('2 009 863 ₽')
+  await expect(amount(page)).toHaveText('2 009 863 ₽')
   await phase.getByLabel('Куда направлять доход?').click()
   await page.getByRole('option', { name: 'Оставить в капитале' }).click()
-  await expect(dock).toContainText('5 662 533 ₽')
+  await expect(amount(page)).toHaveText('5 662 533 ₽')
   await page.getByRole('button', { name: 'Вернуть правила шаблона' }).click()
-  await expect(dock).toContainText('2 009 863 ₽')
+  await expect(amount(page)).toHaveText('2 009 863 ₽')
   await page.getByRole('button', { name: 'Включить светлую тему' }).click()
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'light')
   await page.reload()
@@ -255,11 +269,24 @@ test('keeps scrolling independent of the steps and lets a sphere pulse finish', 
     'data-live',
     'true',
   )
+  await expect(canvas).toHaveCSS('opacity', '0.6')
+  await expect
+    .poll(() =>
+      canvas.evaluate((surface: HTMLCanvasElement) => {
+        const pixels = surface
+          .getContext('2d')!
+          .getImageData(280, 400, 180, 160).data
+        return pixels.some((channel, index) => index % 4 === 3 && channel >= 25)
+      }),
+    )
+    .toBe(true)
   await expect(canvas).not.toHaveAttribute('data-last-pulse-frame')
   await page.evaluate(() =>
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
   )
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await expect(page.locator('#result')).toHaveAttribute('data-compact', 'true')
+  await expect(page.locator('#result .reference')).toBeVisible()
   await expect(page.locator('.stepper [aria-current=step]')).toHaveText(
     /Ипотека/,
   )

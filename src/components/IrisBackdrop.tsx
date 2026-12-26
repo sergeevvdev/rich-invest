@@ -25,6 +25,10 @@ export function IrisBackdrop({
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let width = 0
     let height = 0
+    let centerX = 0
+    let centerY = 0
+    let radius = 0
+    let spotRadius = 0
     let frame = 0
     let pointer: { x: number; y: number } | null = null
     let light = { x: 0, y: 0 }
@@ -41,32 +45,23 @@ export function IrisBackdrop({
       frame = 0
       if (!context || !width || !height) return
       context.clearRect(0, 0, width, height)
-      if (motion.matches) return
-
-      const targetGlow = pointer ? 1 : 0
+      const reduced = motion.matches
+      const targetGlow = pointer && !reduced ? 1 : 0
       glow += (targetGlow - glow) * 0.13
       if (pointer) {
         light.x += (pointer.x - light.x) * 0.18
         light.y += (pointer.y - light.y) * 0.18
       }
-      const phase = (time - pulseAt) / pulseDuration
+      const phase = reduced ? Infinity : (time - pulseAt) / pulseDuration
       const strength = phase >= 0 && phase < 1 ? Math.sin(Math.PI * phase) : 0
-      if (glow < 0.015 && strength === 0) {
-        if (phase < 1) schedule()
-        return
-      }
 
-      const compact = width <= 760
-      const centerX = width * (compact ? 0.4 : 0.25)
-      const centerY = height * (compact ? 0.53 : 0.56)
-      const radius = Math.min(width * (compact ? 0.76 : 0.46), height * 0.59)
       const tilt = -0.43 + (light.y / height - 0.5) * glow * 0.16
       const twist = -0.42 + (light.x / width - 0.5) * glow * 0.085
       const cosTilt = Math.cos(tilt)
       const sinTilt = Math.sin(tilt)
       const cosTwist = Math.cos(twist)
       const sinTwist = Math.sin(twist)
-      const seconds = time / 1000
+      const seconds = reduced ? 0 : time / 1000
 
       const isLight =
         document.documentElement.dataset.mantineColorScheme === 'light'
@@ -74,7 +69,6 @@ export function IrisBackdrop({
 
       let spotlight: CanvasGradient | undefined
       if (glow >= 0.015) {
-        const spotRadius = Math.min(210, Math.max(85, radius * 0.38))
         spotlight = context.createRadialGradient(
           light.x,
           light.y,
@@ -101,6 +95,16 @@ export function IrisBackdrop({
         wave.addColorStop(1, palette.far)
       }
 
+      const resting = context.createRadialGradient(
+        centerX,
+        centerY,
+        radius * 0.08,
+        centerX,
+        centerY,
+        radius,
+      )
+      resting.addColorStop(0, palette.near)
+      resting.addColorStop(1, palette.far)
       context.globalCompositeOperation = isLight ? 'source-over' : 'screen'
       for (let ring = 1; ring < rings; ring++) {
         const theta = (ring / rings - 0.5) * Math.PI
@@ -132,6 +136,10 @@ export function IrisBackdrop({
           lastFront = front
         }
 
+        context.globalAlpha = ring % 4 === 0 ? 0.2 : 0.14
+        context.lineWidth = 0.8
+        context.strokeStyle = resting
+        context.stroke()
         if (wave) {
           const crest =
             Math.exp(-((ring / rings - phase) ** 2) / 0.006) * strength
@@ -172,6 +180,11 @@ export function IrisBackdrop({
       if (!canvas || !context) return
       width = canvas.clientWidth
       height = canvas.clientHeight
+      const compact = width <= 760
+      centerX = width * (compact ? 0.4 : 0.25)
+      centerY = height * (compact ? 0.53 : 0.56)
+      radius = Math.min(width * (compact ? 0.76 : 0.46), height * 0.59)
+      spotRadius = Math.min(210, Math.max(85, radius * 0.38))
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.round(width * ratio)
       canvas.height = Math.round(height * ratio)
@@ -181,6 +194,14 @@ export function IrisBackdrop({
 
     function move(event: PointerEvent) {
       if (event.pointerType === 'touch' || motion.matches) return
+      // Skip hover rendering where the light cannot reach the sphere.
+      if (
+        Math.hypot(event.clientX - centerX, event.clientY - centerY) >
+        radius + spotRadius + 20
+      ) {
+        if (pointer) leave()
+        return
+      }
       if (glow < 0.015) light = { x: event.clientX, y: event.clientY }
       pointer = { x: event.clientX, y: event.clientY }
       schedule()

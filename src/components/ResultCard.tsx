@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { duration, money, roundedMoney } from '../format'
+import { duration, money } from '../format'
 import type { Result } from '../engine'
 import { AnimatedAmount } from './AnimatedAmount'
 
@@ -40,15 +40,15 @@ function DurationTracks({ result }: { result?: Result }) {
 export function ResultCard({
   result,
   annualRate,
+  finished,
 }: {
   result?: Result
   annualRate: string
+  finished: boolean
 }) {
-  const [expanded, setExpanded] = useState(false)
-  const [pinned, setPinned] = useState(false)
+  const [compact, setCompact] = useState(false)
+  const slot = useRef<HTMLDivElement>(null)
   const summary = useRef<HTMLElement>(null)
-  const toggle = useRef<HTMLButtonElement>(null)
-  const dismiss = useRef<HTMLButtonElement>(null)
   const close = result?.close
   const first = result?.first
   const alreadyClosed = result?.input.D === 0n
@@ -70,38 +70,64 @@ export function ResultCard({
       : 'Доход не покрывает весь платёж в этом периоде.'
 
   useEffect(() => {
-    const target = summary.current
-    if (!target) return
-    const observer = new IntersectionObserver(([entry]) =>
-      setPinned(!entry.isIntersecting && entry.boundingClientRect.bottom < 0),
-    )
-    observer.observe(target)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!expanded) return
-    dismiss.current?.focus({ preventScroll: true })
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      setExpanded(false)
-      toggle.current?.focus({ preventScroll: true })
-    }
+    const host = slot.current
+    const card = summary.current
+    if (!host || !card) return
+    const root = document.documentElement
     const mobile = window.matchMedia('(max-width: 760px)')
-    const collapse = () => setExpanded(false)
-    mobile.addEventListener('change', collapse)
-    window.addEventListener('keydown', closeOnEscape)
-    return () => {
-      mobile.removeEventListener('change', collapse)
-      window.removeEventListener('keydown', closeOnEscape)
+    let frame = 0
+    let condensed = card.dataset.compact === 'true'
+
+    function measure() {
+      frame = 0
+      if (!host || !card) return
+      const bounds = host.getBoundingClientRect()
+      // Keep the open column free while the desktop form is still alongside the result.
+      const next = mobile.matches
+        ? bounds.bottom <= 140
+        : finished
+          ? bounds.bottom <= 100
+          : bounds.top <= 24
+      if (next === condensed) return
+      if (next)
+        host.style.setProperty('--result-height', card.offsetHeight + 'px')
+      condensed = next
+      setCompact(next)
     }
-  }, [expanded])
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(measure)
+    }
+
+    const observer = new ResizeObserver(() => {
+      if (card.dataset.compact === 'true') {
+        root.style.setProperty(
+          '--result-clearance',
+          card.offsetHeight + 20 + 'px',
+        )
+      }
+      schedule()
+    })
+    observer.observe(card)
+    observer.observe(host)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    schedule()
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      cancelAnimationFrame(frame)
+      root.style.removeProperty('--result-clearance')
+    }
+  }, [finished])
 
   return (
-    <>
+    <div className="summary-slot" ref={slot}>
       <section
         className="summary"
-        data-expanded={expanded}
+        data-compact={compact}
         id="result"
         aria-label="Результат расчёта"
         ref={summary}
@@ -116,20 +142,6 @@ export function ResultCard({
               <p className="yield">
                 {annualRate.trim().replace('.', ',')}% годовых в расчёте
               </p>
-            )}
-            {expanded && (
-              <button
-                type="button"
-                ref={dismiss}
-                className="dock-close"
-                aria-label="Свернуть итог"
-                onClick={() => {
-                  setExpanded(false)
-                  toggle.current?.focus({ preventScroll: true })
-                }}
-              >
-                ×
-              </button>
             )}
           </div>
           <div className="balance-block">
@@ -162,30 +174,6 @@ export function ResultCard({
           <p className="summary-note">{note}</p>
         </div>
       </section>
-      <button
-        type="button"
-        ref={toggle}
-        className="result-dock"
-        data-pinned={pinned}
-        aria-controls="result"
-        aria-expanded={expanded}
-        onClick={() => {
-          if (window.matchMedia('(max-width: 760px)').matches) {
-            setExpanded((open) => !open)
-          } else {
-            summary.current?.scrollIntoView({ block: 'center' })
-          }
-        }}
-      >
-        <span>
-          <small>Ваш сценарий</small>
-          <strong>
-            {capital == null ? capitalLabel : roundedMoney(capital)}
-          </strong>
-        </span>
-        {close && <span className="dock-term">{duration(close.month)}</span>}
-        <i aria-hidden="true">↑</i>
-      </button>
-    </>
+    </div>
   )
 }

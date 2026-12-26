@@ -494,7 +494,7 @@ function CalculatorForm() {
         </div>
       )}
       <div className="workspace" ref={workspace} data-finished={finished}>
-        <ResultCard result={calculated} annualRate={y} />
+        <ResultCard result={calculated} annualRate={y} finished={finished} />
         {finished ? (
           <>
             <ParameterEditor
