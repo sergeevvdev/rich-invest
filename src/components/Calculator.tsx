@@ -31,21 +31,22 @@ import { ResultCard } from './ResultCard'
 import { PhaseEditor, strategyNames, strategyNotes } from './PhaseEditor'
 import { ParameterEditor, stepNames } from './ParameterEditor'
 import { Report } from './Report'
+import { IrisBackdrop } from './IrisBackdrop'
 
 const theme = createTheme({
   primaryColor: 'ocean',
   colors: {
     ocean: [
-      '#eefaf6',
-      '#d8eee5',
-      '#a8dcca',
-      '#7bcab4',
-      '#55b29c',
-      '#2d9985',
-      '#138371',
-      '#006a59',
-      '#005646',
-      '#034437',
+      '#edf0ff',
+      '#dce3ff',
+      '#c2ceff',
+      '#a0b0ff',
+      '#8295ff',
+      '#657bff',
+      '#546cfb',
+      '#465efb',
+      '#3a4ed7',
+      '#3040ad',
     ],
   },
   primaryShade: { light: 7, dark: 7 },
@@ -66,8 +67,7 @@ type FormValues = Scenario & PaymentOptions
 function ThemeSwitch() {
   const { setColorScheme } = useMantineColorScheme()
   const dark =
-    useComputedColorScheme('light', { getInitialValueInEffect: true }) ===
-    'dark'
+    useComputedColorScheme('dark', { getInitialValueInEffect: true }) === 'dark'
   return (
     <ActionIcon
       size={34}
@@ -117,6 +117,17 @@ function CalculatorForm() {
   )
   const errors = result.errors
   const calculated = 'rows' in result ? result : undefined
+  const resultKey = calculated
+    ? [
+        calculated.close?.month,
+        calculated.close?.endC,
+        calculated.term,
+        calculated.last.endD,
+        calculated.last.endC,
+        calculated.first?.month,
+      ].join(':')
+    : null
+  const [edited, setEdited] = useState(false)
   const [stamp, setStamp] = useState<number>()
   const [available, setAvailable] = useState(true)
   const [step, setStep] = useState(0)
@@ -152,6 +163,7 @@ function CalculatorForm() {
     const expire = () => {
       if (Date.now() - stamp < ttl) return
       db.current.clear()
+      setEdited(false)
       form.setValues(initial)
       setBasePreset(null)
       setStamp(undefined)
@@ -175,6 +187,7 @@ function CalculatorForm() {
       next.automatic = true
       next.P = estimatePayment(next, next)
     }
+    setEdited(true)
     form.setValues(next)
     const { term, termUnit, automatic, ...input } = next
     setStamp(
@@ -194,6 +207,7 @@ function CalculatorForm() {
   function reset() {
     db.current.clear()
     setBasePreset(null)
+    setEdited(false)
     form.setValues(initial)
     setStamp(undefined)
     setAvailable(db.current.available)
@@ -464,24 +478,10 @@ function CalculatorForm() {
 
   return (
     <>
-      <header className="site-bar">
-        <a className="brand" href="./">
-          <span className="mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          Rich Invest
-        </a>
-        <span className="site-caption">Калькулятор ипотеки</span>
-        <nav className="header-actions">
-          <a className="about-trigger" href="#how">
-            Как это работает{' '}
-            <span className="diagonal-arrow" aria-hidden="true" />
-          </a>
-          <ThemeSwitch />
-        </nav>
-      </header>
+      <IrisBackdrop resultKey={resultKey} edited={edited} />
+      <div className="appearance">
+        <ThemeSwitch />
+      </div>
       {!finished && (
         <div className="intro">
           <h1>
@@ -639,7 +639,7 @@ function SelectDuration({
 
 export default function Calculator() {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="light">
+    <MantineProvider theme={theme} defaultColorScheme="dark">
       <CalculatorForm />
     </MantineProvider>
   )

@@ -194,7 +194,7 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   })
   await page.goto('/')
   const root = page.locator('html')
-  await expect(root).toHaveAttribute('data-mantine-color-scheme', 'light')
+  await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
   await expect(page.locator('#result number-flow-react')).toHaveCount(1)
   await expect(page.locator('.result-value .rubles')).toHaveAttribute(
     'data-live',
@@ -226,8 +226,60 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   await expect(dock).toContainText('5 662 533 ₽')
   await page.getByRole('button', { name: 'Вернуть правила шаблона' }).click()
   await expect(dock).toContainText('2 009 863 ₽')
-  await page.getByRole('button', { name: 'Включить тёмную тему' }).click()
-  await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
+  await page.getByRole('button', { name: 'Включить светлую тему' }).click()
+  await expect(root).toHaveAttribute('data-mantine-color-scheme', 'light')
   await page.reload()
-  await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
+  await expect(root).toHaveAttribute('data-mantine-color-scheme', 'light')
+})
+
+test('keeps scrolling independent of the steps and lets a sphere pulse finish', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.addInitScript(() => {
+    const gradient = CanvasRenderingContext2D.prototype.createLinearGradient
+    CanvasRenderingContext2D.prototype.createLinearGradient = function (
+      ...points
+    ) {
+      if (this.canvas.classList.contains('iris-canvas')) {
+        this.canvas.dataset.lastPulseFrame = String(performance.now())
+      }
+      return gradient.apply(this, points)
+    }
+  })
+  await page.clock.install()
+  await page.goto('/')
+  const canvas = page.locator('.iris-canvas')
+  await expect(page.locator('.result-value .rubles')).toHaveAttribute(
+    'data-live',
+    'true',
+  )
+  await expect(canvas).not.toHaveAttribute('data-last-pulse-frame')
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }),
+  )
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+  await expect(page.locator('.stepper [aria-current=step]')).toHaveText(
+    /Ипотека/,
+  )
+  await next(page)
+  const contribution = page.getByLabel('Могу откладывать в месяц')
+  await contribution.fill('5000')
+  await expect(amount(page)).toHaveText('1 237 091 ₽')
+  await page.clock.runFor(250)
+  const firstFrame = Number(await canvas.getAttribute('data-last-pulse-frame'))
+  expect(firstFrame).toBeGreaterThan(0)
+  await contribution.fill('10000')
+  await expect(amount(page)).toHaveText('2 009 863 ₽')
+  await page.clock.runFor(1350)
+  const lastFrame = await canvas.getAttribute('data-last-pulse-frame')
+  expect(Number(lastFrame) - firstFrame).toBeLessThan(1120)
+  await page.clock.runFor(400)
+  await expect(canvas).toHaveAttribute('data-last-pulse-frame', lastFrame!)
+  await contribution.fill('5000')
+  await page.clock.runFor(220)
+  expect(
+    Number(await canvas.getAttribute('data-last-pulse-frame')),
+  ).toBeGreaterThan(Number(lastFrame))
 })

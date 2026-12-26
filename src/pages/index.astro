@@ -16,7 +16,7 @@ const canonical = Astro.site
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <ColorSchemeScript defaultColorScheme="light" />
+    <ColorSchemeScript defaultColorScheme="dark" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -43,7 +43,6 @@ const canonical = Astro.site
         }
       </style>
     </noscript>
-    <div class="page-gradient" aria-hidden="true"></div>
     <main class="frame">
       <Calculator client:load />
       <section class="guide" id="how">
