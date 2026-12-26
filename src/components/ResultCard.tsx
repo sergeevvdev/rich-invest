@@ -76,7 +76,7 @@ export function ResultCard({
 
     function measure() {
       frame = 0
-      if (tracks) setCompact(tracks.getBoundingClientRect().bottom <= 0)
+      if (tracks) setCompact(tracks.getBoundingClientRect().bottom <= 120)
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(measure)

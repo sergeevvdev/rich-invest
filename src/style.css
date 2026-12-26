@@ -1084,9 +1084,9 @@ h2:focus {
   background: var(--paper);
 }
 .phase-switch > button[aria-pressed='true'] {
-  color: var(--phase-ink);
-  background: var(--phase-bg);
-  border-color: var(--phase-edge);
+  color: var(--action-ink);
+  background: var(--action-bg);
+  border-color: transparent;
   box-shadow: 0 2px 6px #19362f11;
 }
 .phase-switch > button[aria-pressed='true'] > span {
