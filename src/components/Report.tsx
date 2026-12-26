@@ -1,18 +1,12 @@
 import { Accordion } from '@mantine/core'
-import { lazy, Suspense, type Ref } from 'react'
+import { lazy, Suspense } from 'react'
 import type { Result } from '../engine'
 import { duration, money } from '../format'
 import { MonthlyTable } from './MonthlyTable'
 
 const Charts = lazy(() => import('./Charts'))
 
-export function Report({
-  result,
-  heading,
-}: {
-  result?: Result
-  heading: Ref<HTMLHeadingElement>
-}) {
+export function Report({ result }: { result?: Result }) {
   const metrics = result && [
     ['Капитал на конец периода', money(result.totals.endC)],
     ['Остаток долга на конец периода', money(result.totals.endD)],
@@ -30,30 +24,24 @@ export function Report({
   ]
   return (
     <section className="report" aria-labelledby="report-title">
-      <h1 id="report-title" ref={heading} tabIndex={-1}>
-        Результаты
-      </h1>
-      {metrics ? (
-        <dl className="report-metrics">
-          {metrics.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <output>Проверьте параметры расчёта.</output>
-      )}
-      <Accordion
-        className="details"
-        multiple
-        defaultValue={['graphs']}
-        keepMounted={false}
-      >
+      <h2 id="report-title">Подробный расчёт</h2>
+      <Accordion className="details" multiple keepMounted={false}>
         <Accordion.Item value="graphs">
           <Accordion.Control>Графики и итоги</Accordion.Control>
           <Accordion.Panel>
+            {metrics ? (
+              <dl className="report-metrics">
+                {metrics.map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <output>Проверьте параметры расчёта.</output>
+            )}
+
             {result ? (
               <Suspense fallback={<p>Загружаем графики…</p>}>
                 <Charts result={result} />

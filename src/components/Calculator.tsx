@@ -1,6 +1,5 @@
 import '@mantine/core/styles.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import {
   ActionIcon,
   Button,
@@ -14,7 +13,6 @@ import {
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import { simulate } from '../engine'
-import { amount } from '../format'
 import {
   contributionFields,
   initialPayment,
@@ -29,7 +27,6 @@ import { convertDuration, parseFixed, toMonths } from '../validate'
 import { storage, ttl } from '../storage'
 import { ResultCard } from './ResultCard'
 import { PhaseEditor, strategyNames, strategyNotes } from './PhaseEditor'
-import { ParameterEditor, stepNames } from './ParameterEditor'
 import { Report } from './Report'
 import { IrisBackdrop } from './IrisBackdrop'
 
@@ -67,7 +64,8 @@ type FormValues = Scenario & PaymentOptions
 function ThemeSwitch() {
   const { setColorScheme } = useMantineColorScheme()
   const dark =
-    useComputedColorScheme('dark', { getInitialValueInEffect: true }) === 'dark'
+    useComputedColorScheme('light', { getInitialValueInEffect: true }) ===
+    'dark'
   return (
     <ActionIcon
       size={34}
@@ -99,11 +97,6 @@ function ThemeSwitch() {
   )
 }
 
-function previewMoney(value: string) {
-  const parsed = parseFixed(value, 2)
-  return parsed == null ? '—' : amount(parsed) + ' ₽'
-}
-
 function CalculatorForm() {
   const form = useForm<FormValues>({
     initialValues: initial,
@@ -130,17 +123,11 @@ function CalculatorForm() {
   const [edited, setEdited] = useState(false)
   const [stamp, setStamp] = useState<number>()
   const [available, setAvailable] = useState(true)
-  const [step, setStep] = useState(0)
-  const [finished, setFinished] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
   const [resetOpened, setResetOpened] = useState(false)
   const [focusedContribution, setFocusedContribution] = useState<string>()
   const [basePreset, setBasePreset] = useState<Preset | null>(null)
-  const wizard = useRef<HTMLElement>(null)
-  const stepHeading = useRef<HTMLHeadingElement>(null)
-  const reportHeading = useRef<HTMLHeadingElement>(null)
   const customButton = useRef<HTMLButtonElement>(null)
-  const workspace = useRef<HTMLDivElement>(null)
   const db = useRef(storage())
 
   useEffect(() => {
@@ -196,14 +183,6 @@ function CalculatorForm() {
     setAvailable(db.current.available)
   }
 
-  function goToStep(next: number) {
-    flushSync(() => setStep(next))
-    stepHeading.current?.focus({ preventScroll: true })
-    if (window.matchMedia('(max-width: 760px)').matches) {
-      wizard.current?.scrollIntoView({ block: 'start' })
-    }
-  }
-
   function reset() {
     db.current.clear()
     setBasePreset(null)
@@ -211,8 +190,6 @@ function CalculatorForm() {
     form.setValues(initial)
     setStamp(undefined)
     setAvailable(db.current.available)
-    setStep(0)
-    setFinished(false)
     setCustomOpen(false)
     setFocusedContribution(undefined)
     setResetOpened(false)
@@ -221,41 +198,6 @@ function CalculatorForm() {
 
   const isAutoTermInvalid =
     automatic && parseFixed(D, 2) !== 0n && toMonths(term, termUnit) == null
-  const invalidStep =
-    step === 0
-      ? isAutoTermInvalid || Boolean(errors?.D || errors?.r || errors?.P)
-      : step === 1 && Boolean(errors?.B || errors?.C || errors?.y || errors?.H)
-
-  function advance() {
-    if (invalidStep) {
-      wizard.current
-        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-        ?.focus()
-      return
-    }
-    if (step < 2) {
-      goToStep(step + 1)
-      return
-    }
-    const reveal = () => {
-      flushSync(() => setFinished(true))
-      window.scrollTo({ top: 0, behavior: 'instant' })
-      reportHeading.current?.focus({ preventScroll: true })
-    }
-    const canMorph = !window.matchMedia(
-      '(max-width: 760px), (prefers-reduced-motion: reduce)',
-    ).matches
-    const target = workspace.current
-    if (canMorph && target && document.startViewTransition) {
-      target.dataset.morph = 'true'
-      const transition = document.startViewTransition(reveal)
-      const cleanup = () => delete target.dataset.morph
-      void transition.finished.then(cleanup, cleanup)
-    } else {
-      reveal()
-    }
-  }
-
   function setStrategy(next: Preset) {
     setBasePreset(next)
     change({ preset: next, rules: presets[next][2] })
@@ -381,28 +323,10 @@ function CalculatorForm() {
       </div>
     </>
   )
-  const choices = (
-    <fieldset className="presets" aria-label="Готовые варианты стратегии">
-      {(Object.keys(presets) as Preset[]).map((id) => (
-        <label className="choice" key={id}>
-          <input
-            type="radio"
-            name="strategy"
-            checked={preset === id}
-            onChange={() => setStrategy(id)}
-          />
-          <span>
-            {strategyNames[id]}
-            <small>{strategyNotes[id]}</small>
-          </span>
-        </label>
-      ))}
-    </fieldset>
-  )
   const strategy = (
     <>
       <div className="strategy-header">
-        <h3>{customOpen ? 'Своя настройка' : 'Готовые варианты'}</h3>
+        <h2 id="strategy-heading">Стратегия</h2>
         <button
           type="button"
           className="personalize"
@@ -412,14 +336,34 @@ function CalculatorForm() {
           onClick={() => setCustomOpen((open) => !open)}
         >
           <span>
-            {customOpen ? 'К готовым вариантам' : 'Настроить под себя'}
+            {customOpen ? 'Свернуть настройки' : 'Настроить под себя'}
           </span>
           <i className="fold-icon" aria-hidden="true" />
         </button>
       </div>
-      <div className="fold" data-open={!customOpen} inert={customOpen}>
-        <div className="fold-clip report-presets">{choices}</div>
-      </div>
+      <Select
+        label="Готовый вариант"
+        value={preset}
+        allowDeselect={false}
+        data={[
+          ...Object.keys(presets).map((id) => ({
+            value: id,
+            label: strategyNames[id as Preset],
+          })),
+          ...(preset === 'custom'
+            ? [{ value: 'custom', label: 'Своя настройка' }]
+            : []),
+        ]}
+        onChange={(value) => {
+          if (value && Object.hasOwn(presets, value))
+            setStrategy(value as Preset)
+        }}
+      />
+      <p className="strategy-description" key={preset}>
+        {preset === 'custom'
+          ? 'Используются ваши правила по этапам.'
+          : strategyNotes[preset]}
+      </p>
       <div
         className="fold custom-fold"
         id="custom-fold"
@@ -472,97 +416,48 @@ function CalculatorForm() {
       </div>
     </>
   )
-  const custom =
-    preset === 'custom' ||
-    contributionFields.some((key) => scenario[key] != null)
-
   return (
     <>
       <IrisBackdrop resultKey={resultKey} edited={edited} />
       <div className="appearance">
         <ThemeSwitch />
       </div>
-      {!finished && (
-        <div className="intro">
-          <h1>
-            Закройте ипотеку <em>раньше.</em>
-          </h1>
-          <p>
-            Посмотрите, как регулярные взносы в капитал меняют срок ипотеки и
-            сколько денег может остаться после её закрытия.
-          </p>
-        </div>
-      )}
-      <div className="workspace" ref={workspace} data-finished={finished}>
-        <ResultCard result={calculated} annualRate={y} finished={finished} />
-        {finished ? (
-          <>
-            <ParameterEditor
-              previews={[
-                previewMoney(D) + (errors?.r ? '' : ' · ' + r.trim() + '%'),
-                previewMoney(B) + ' / мес.',
-                custom ? 'Своя настройка' : strategyNames[preset],
-              ]}
-              fields={[mortgage, capital, strategy]}
-            />
-            <Report result={calculated} heading={reportHeading} />
-          </>
-        ) : (
+      <div className="intro">
+        <h1>
+          Ипотека <em>и капитал</em>
+        </h1>
+        <p>
+          Посмотрите, на сколько раньше можно закрыть ипотеку и сколько денег
+          останется после погашения.
+        </p>
+      </div>
+      <div className="workspace">
+        <section className="wizard" aria-label="Параметры расчёта">
           <section
-            className="wizard"
-            ref={wizard}
-            aria-label="Настроить расчёт"
+            className="calculator-group"
+            aria-labelledby="mortgage-heading"
           >
-            <nav className="stepper" aria-label="Шаги расчёта">
-              {stepNames.map((name, index) => (
-                <button
-                  key={name}
-                  type="button"
-                  disabled={index > step}
-                  aria-current={index === step ? 'step' : undefined}
-                  onClick={() => goToStep(index)}
-                >
-                  <span aria-hidden="true">{index + 1}</span>
-                  {name}
-                </button>
-              ))}
-            </nav>
-            <div className="wizard-step" key={step}>
-              <h2 tabIndex={-1} ref={stepHeading}>
-                {stepNames[step]}
-              </h2>
-              <p>
-                {
-                  [
-                    'Введите данные из приложения или графика банка.',
-                    'Задайте сумму, которую сможете откладывать сверх ипотеки.',
-                    'Выберите, куда направлять доход от капитала.',
-                  ][step]
-                }
-              </p>
-              {[mortgage, capital, choices][step]}
-              {step === 2 && preset === 'custom' && (
-                <p className="saved-strategy">
-                  Используются сохранённые правила вашей стратегии.
-                </p>
-              )}
-            </div>
-            <div className="wizard-actions">
-              {step > 0 && (
-                <button
-                  className="secondary"
-                  type="button"
-                  onClick={() => goToStep(step - 1)}
-                >
-                  ← Назад
-                </button>
-              )}
-              <button className="primary" type="button" onClick={advance}>
-                {step === 2 ? 'Завершить ✓' : 'Далее →'}
-              </button>
-            </div>
+            <h2 id="mortgage-heading">Ипотека</h2>
+            <p>Введите данные из приложения или графика банка.</p>
+            {mortgage}
           </section>
-        )}
+          <section
+            className="calculator-group"
+            aria-labelledby="capital-heading"
+          >
+            <h2 id="capital-heading">Капитал</h2>
+            <p>Сколько сможете откладывать сверх платежа банку.</p>
+            {capital}
+          </section>
+          <section
+            className="calculator-group"
+            aria-labelledby="strategy-heading"
+          >
+            {strategy}
+          </section>
+        </section>
+        <ResultCard result={calculated} annualRate={y} />
+        <Report result={calculated} />
       </div>
       <div className="settings-line">
         <span>
@@ -639,7 +534,7 @@ function SelectDuration({
 
 export default function Calculator() {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="dark">
+    <MantineProvider theme={theme} defaultColorScheme="light">
       <CalculatorForm />
     </MantineProvider>
   )

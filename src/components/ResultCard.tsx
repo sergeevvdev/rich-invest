@@ -41,11 +41,9 @@ function DurationTracks({ result }: { result?: Result }) {
 export function ResultCard({
   result,
   annualRate,
-  finished,
 }: {
   result?: Result
   annualRate: string
-  finished: boolean
 }) {
   const [compact, setCompact] = useState(false)
   const slot = useRef<HTMLDivElement>(null)
@@ -86,11 +84,7 @@ export function ResultCard({
       if (!host || !card) return
       const bounds = host.getBoundingClientRect()
       // Keep the open column free while the desktop form is still alongside the result.
-      const next = mobile.matches
-        ? bounds.bottom <= 140
-        : finished
-          ? bounds.bottom <= 100
-          : bounds.top <= 24
+      const next = mobile.matches ? bounds.bottom <= 140 : bounds.top <= 24
       if (next === condensed) return
       if (next)
         host.style.setProperty('--result-height', card.offsetHeight + 'px')
@@ -153,7 +147,7 @@ export function ResultCard({
       transition?.cancel()
       root.style.removeProperty('--result-clearance')
     }
-  }, [finished])
+  }, [])
 
   return (
     <div className="summary-slot" ref={slot}>
@@ -194,7 +188,14 @@ export function ResultCard({
               )}
             </div>
           </div>
-          <DurationTracks result={result} />
+          <div className="result-comparison">
+            {result?.saved != null && result.saved > 0 && (
+              <p className="result-saving" key={result.saved}>
+                На {duration(result.saved)} раньше
+              </p>
+            )}
+            <DurationTracks result={result} />
+          </div>
           {result && !alreadyClosed && (
             <p className="milestone" aria-live="polite">
               <span className="milestone-icon" aria-hidden="true">

@@ -1564,3 +1564,102 @@ html:has(.summary[data-compact='true']) {
     font-size: 11px;
   }
 }
+
+.workspace {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-areas: 'stage summary' 'report report';
+}
+.workspace > .report {
+  grid-area: report;
+}
+.workspace > .report > h2 {
+  font-size: 19px;
+  margin-bottom: 5px;
+}
+.wizard,
+.summary-inner {
+  min-height: 0;
+}
+.calculator-group + .calculator-group {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 20px;
+}
+.calculator-group > h2,
+.strategy-header h2 {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+.calculator-group > p {
+  font-size: 12px;
+  color: var(--quiet);
+  margin-top: 4px;
+}
+.calculator-group > .fields {
+  margin-top: 10px;
+}
+.calculator-group .strategy-header {
+  margin-bottom: 8px;
+  align-items: center;
+}
+.calculator-group {
+  animation: arrive 0.6s var(--ease) backwards;
+}
+.calculator-group:nth-child(2) {
+  animation-delay: 80ms;
+}
+.calculator-group:nth-child(3) {
+  animation-delay: 150ms;
+}
+.strategy-description,
+.result-saving {
+  animation: arrive 0.38s var(--ease) backwards;
+}
+.result-saving {
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 680;
+  margin-bottom: 7px;
+}
+.summary[data-compact='true'] .result-saving {
+  display: none;
+}
+.calculator-group .mantine-Input-input {
+  transition:
+    background-color 0.22s,
+    border-color 0.22s,
+    box-shadow 0.28s var(--ease);
+}
+.calculator-group .mantine-Input-input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.personalize,
+.quick button {
+  transition:
+    background-color 0.25s,
+    transform 0.24s var(--ease);
+}
+.personalize:hover,
+.quick button:hover {
+  transform: translateY(-2px);
+}
+.personalize:active,
+.quick button:active {
+  transform: translateY(0) scale(0.98);
+}
+.report .mantine-Accordion-content {
+  animation: arrive 0.42s var(--ease) backwards;
+}
+@media (max-width: 760px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'stage' 'summary' 'report';
+  }
+  .calculator-group + .calculator-group {
+    padding-top: 12px;
+    margin-top: 14px;
+  }
+  html {
+    scroll-padding-top: 14px;
+  }
+}
