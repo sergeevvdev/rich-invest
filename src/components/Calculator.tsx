@@ -12,6 +12,7 @@ import {
   useMantineColorScheme,
 } from '@mantine/core'
 import { useForm } from '@mantine/form'
+import { useMounted } from '@mantine/hooks'
 import { simulate } from '../engine'
 import {
   contributionFields,
@@ -62,9 +63,10 @@ type FormValues = Scenario & PaymentOptions
 
 function ThemeSwitch() {
   const { setColorScheme } = useMantineColorScheme()
-  const dark =
-    useComputedColorScheme('light', { getInitialValueInEffect: true }) ===
-    'dark'
+  const mounted = useMounted()
+  const colorScheme = useComputedColorScheme('light')
+  const dark = mounted && colorScheme === 'dark'
+
   return (
     <ActionIcon
       size={34}

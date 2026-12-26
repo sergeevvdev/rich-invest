@@ -193,6 +193,8 @@ test('switches both duration fields without changing the scenario', async ({
 test('animates the amount, keeps the mobile comparison in sync, and remembers theme', async ({
   page,
 }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
   await page.setViewportSize({ width: 360, height: 900 })
   await page.emulateMedia({
     reducedMotion: 'no-preference',
@@ -251,6 +253,9 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
   await page.reload()
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
+  await page.getByRole('button', { name: 'Включить светлую тему' }).click()
+  await expect(root).toHaveAttribute('data-mantine-color-scheme', 'light')
+  expect(errors).toEqual([])
 })
 
 test('shows the compact result when the duration tracks approach the top', async ({
