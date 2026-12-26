@@ -4,7 +4,7 @@ import {
   type Scenario,
   type PaymentOptions,
   type Preset,
-} from './model'
+} from '../../../domain/mortgage/model'
 
 export const key = 'mortgage-capital-calculator:v1'
 export const ttl = 7 * 86400000
@@ -35,7 +35,7 @@ function valid(value: unknown): value is StoredScenario {
     /^[cp][cp][cpo][co][co]$/.test(data.rules) &&
     (data.preset === 'custom' ||
       (Object.hasOwn(presets, data.preset) &&
-        presets[data.preset as Preset][2] === data.rules)) &&
+        presets[data.preset as Preset] === data.rules)) &&
     (payment === undefined ||
       (payment &&
         typeof payment.term === 'string' &&

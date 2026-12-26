@@ -1,7 +1,7 @@
 import { test } from 'vitest'
 import assert from 'node:assert/strict'
-import { simulate } from '../src/engine'
-import { example, presets } from '../src/model'
+import { simulate } from '../src/domain/mortgage/engine'
+import { example, presets } from '../src/domain/mortgage/model'
 
 const run = (args = {}) =>
   simulate({
@@ -132,7 +132,7 @@ test('T08–09', () => {
 test('T10–12', () => {
   for (const P of ['500', '499,99', '0'])
     assert.match(run({ P }).errors.P, /500,00/)
-  for (const [, , rules] of Object.values(presets)) {
+  for (const rules of Object.values(presets)) {
     for (const C of ['0', '200000']) {
       const a = run({ C, y: '0', B: '0', r: '0', H: '10', rules })
       assert.equal(a.saved, 0)

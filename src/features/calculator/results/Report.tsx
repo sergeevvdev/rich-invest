@@ -1,7 +1,7 @@
 import { Accordion } from '@mantine/core'
 import { lazy, Suspense } from 'react'
-import type { Result } from '../engine'
-import { duration, money } from '../format'
+import type { Result } from '../../../domain/mortgage/engine'
+import { duration, money } from '../../../format'
 import { MonthlyTable } from './MonthlyTable'
 
 const Charts = lazy(() => import('./Charts'))

@@ -1,0 +1,126 @@
+.report {
+  grid-area: report;
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--surface-edge);
+  box-shadow: 0 12px 40px #27334e10;
+  border-radius: 23px;
+  padding: clamp(17px, 2.4vw, 30px);
+}
+.report-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.report-metrics > div {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.report-metrics dd {
+  margin: 4px 0 0;
+  font-weight: 680;
+  font-size: clamp(18px, 2vw, 24px);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.composition-income {
+  font-size: 15px;
+  margin-top: 20px;
+}
+.composition-note {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.metric-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+}
+.chart-marker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.chart-marker::before {
+  content: '';
+  height: 13px;
+  border-inline-start: 2px dashed var(--mantine-color-gray-6);
+}
+@media (max-width: 580px) {
+  .report-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+.table-scroll {
+  margin-top: 9px;
+}
+.table-scroll :is(td, th) {
+  font-variant-numeric: tabular-nums;
+}
+.table-scroll :is(td, th):first-child {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+.table-scroll thead th:first-child {
+  z-index: 2;
+}
+.payoff-note {
+  font-size: 12px;
+  font-weight: 400;
+  min-width: 86px;
+  max-width: 176px;
+}
+.payoff-note summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+.chart-tooltip {
+  display: grid;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--paper);
+  font-size: 13px;
+}
+.details .mantine-Accordion-item {
+  border-color: var(--line);
+  background: transparent;
+}
+.details :is(.mantine-Accordion-control, .mantine-Accordion-content) {
+  padding-inline: 0;
+}
+.details .mantine-Accordion-control {
+  font-weight: 650;
+  color: var(--ink);
+  background: transparent;
+}
+.details .mantine-Accordion-control:hover {
+  color: var(--accent);
+}
+.table-scroll :is(td, th) {
+  white-space: nowrap;
+}
+.table-scroll {
+  max-width: 100%;
+}
+.report > h2 {
+  font-size: 19px;
+  margin-bottom: 5px;
+}
+.report .mantine-Accordion-content {
+  animation: arrive 0.42s var(--ease) backwards;
+}

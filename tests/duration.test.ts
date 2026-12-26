@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { convertDuration, toMonths } from '../src/validate'
+import { convertDuration, toMonths } from '../src/domain/mortgage/validate'
 
 test('converts whole years and retains leftover months in the years field', () => {
   expect(convertDuration('30', 'years', 'months')).toBe('360')

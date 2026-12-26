@@ -1,24 +1,8 @@
 export const presets = {
-  income_prepay: [
-    'Погашение доходом капитала',
-    'Направляйте доход капитала на досрочное погашение с самого начала',
-    'pppcc',
-  ],
-  accumulate_prepay: [
-    'Накопить и погасить быстрее',
-    'Сначала копите. Когда доход покроет платёж, направьте излишек и свободный бюджет на досрочку',
-    'cppcc',
-  ],
-  capital_growth: [
-    'Рост капитала',
-    'Когда доход покроет платёж, вложите излишек и свободный бюджет в капитал',
-    'ccccc',
-  ],
-  budget_relief: [
-    'Снижение личной нагрузки',
-    'Когда доход покроет платёж, освободите бюджет для себя. После ипотеки получайте пассивный доход',
-    'cpooo',
-  ],
+  income_prepay: 'pppcc',
+  accumulate_prepay: 'cppcc',
+  capital_growth: 'ccccc',
+  budget_relief: 'cpooo',
 }
 // Rules in order: income 1, surplus 2, budget 2, income 3, budget 3.
 // c = capital, p = prepay, o = personal outflow.

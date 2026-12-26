@@ -1,6 +1,6 @@
 import { accrual, type Scenario, type PaymentOptions } from './model'
 import { parseFixed, toMonths } from './validate'
-import { amount } from './format'
+import { amount } from '../../format'
 
 export function estimatePayment(
   data: Pick<Scenario, 'D' | 'r'>,

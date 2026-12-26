@@ -1,8 +1,8 @@
 import { Button, Table } from '@mantine/core'
 import { useState } from 'react'
-import type { Result } from '../engine'
-import type { MonthlyRow, Totals } from '../model'
-import { money } from '../format'
+import type { Result } from '../../../domain/mortgage/engine'
+import type { MonthlyRow, Totals } from '../../../domain/mortgage/model'
+import { money } from '../../../format'
 
 const all = {
   D: 'Долг на начало',

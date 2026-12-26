@@ -1,4 +1,5 @@
 const fmt = new Intl.NumberFormat('ru-RU')
+const plural = new Intl.PluralRules('ru')
 export function money(n: bigint | null | undefined) {
   return n == null
     ? '—'
@@ -6,7 +7,7 @@ export function money(n: bigint | null | undefined) {
 }
 export function duration(m: number) {
   const years = Math.floor(m / 12)
-  const suffix = new Intl.PluralRules('ru').select(years)
+  const suffix = plural.select(years)
   return [
     years &&
       years +

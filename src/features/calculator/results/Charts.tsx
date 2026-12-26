@@ -1,9 +1,11 @@
 import '@mantine/charts/styles.css'
+import '@mantine/core/styles/Tabs.css'
+import '@mantine/core/styles/Progress.css'
 import { LineChart } from '@mantine/charts'
 import { Progress, Tabs } from '@mantine/core'
 import { useMemo, useState } from 'react'
-import type { Result } from '../engine'
-import { duration, money } from '../format'
+import type { Result } from '../../../domain/mortgage/engine'
+import { duration, money } from '../../../format'
 
 const chartTypes = [
   {

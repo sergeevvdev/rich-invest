@@ -15,6 +15,11 @@ for (const width of [1440, 360]) {
     }) => {
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
+      const chartRequests: string[] = []
+      page.on('request', (request) => {
+        if (/\/Charts\..+\.js$/.test(request.url()))
+          chartRequests.push(request.url())
+      })
       await page.goto('/')
       await expect(amount(page)).toHaveText('2 009 863 ₽')
       await expect(baseline(page)).toHaveText('30 лет')
@@ -85,11 +90,13 @@ for (const width of [1440, 360]) {
       await page
         .getByRole('button', { name: 'Свернуть настройки', exact: true })
         .click()
+      expect(chartRequests).toEqual([])
       await page.getByRole('button', { name: 'Графики и итоги' }).click()
       await expect(
         page.getByRole('tab', { name: 'Долг и сбережения' }),
       ).toBeVisible()
       await expect(page.locator('.recharts-surface').first()).toBeVisible()
+      expect(chartRequests.length).toBeGreaterThan(0)
       await expect(page.getByText(/^Ипотека закрыта через/)).toBeVisible()
       await page.getByRole('tab', { name: 'Состав сбережений' }).click()
       await expect(

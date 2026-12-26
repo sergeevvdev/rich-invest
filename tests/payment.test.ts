@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
-import { estimatePayment } from '../src/payment'
-import { initialPayment, initialScenario } from '../src/model'
-import { originalTerm } from '../src/summary'
-import { parseFixed } from '../src/validate'
+import { estimatePayment } from '../src/domain/mortgage/payment'
+import { initialPayment, initialScenario } from '../src/domain/mortgage/model'
+import { originalTerm } from '../src/domain/mortgage/summary'
+import { parseFixed } from '../src/domain/mortgage/validate'
 
 test('the example payment amortizes in 360 months with the model rounding', () => {
   const payment = estimatePayment(initialScenario, initialPayment)

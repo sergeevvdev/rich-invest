@@ -1,6 +1,7 @@
 import { validate } from './validate'
 import { accrual, type Scenario, type MonthlyRow } from './model'
 import { summarize } from './summary'
+const MAX_CAPITAL = 10n ** 96n
 const min = (a: bigint, b: bigint) => (a < b ? a : b)
 
 export function simulate(data: Scenario) {
@@ -31,7 +32,7 @@ export function simulate(data: Scenario) {
     const Go = S - Gc,
       Fo = F - Fc,
       endC = C + B + Gc + Fc
-    if (endC >= 10n ** 96n)
+    if (endC >= MAX_CAPITAL)
       return {
         errors: {
           y: 'Результат превышает точность отображения (96 цифр в копейках). Уменьшите доходность или горизонт.',

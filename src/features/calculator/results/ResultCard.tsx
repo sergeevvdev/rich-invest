@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { duration, money } from '../format'
-import type { Result } from '../engine'
+import { duration, money } from '../../../format'
+import type { Result } from '../../../domain/mortgage/engine'
 import { AnimatedAmount } from './AnimatedAmount'
+import { useCompactResult } from './useCompactResult'
 
 function DurationTracks({ result }: { result?: Result }) {
   const close = result?.close
@@ -37,16 +37,8 @@ function DurationTracks({ result }: { result?: Result }) {
   )
 }
 
-export function ResultCard({
-  result,
-  annualRate,
-}: {
-  result?: Result
-  annualRate: string
-}) {
-  const [compact, setCompact] = useState(false)
-  const dock = useRef<HTMLElement>(null)
-  const comparison = useRef<HTMLDivElement>(null)
+export function ResultCard({ result }: { result?: Result }) {
+  const { compact, dock, comparison } = useCompactResult()
   const close = result?.close
   const first = result?.first
   const alreadyClosed = result?.input.D === 0n
@@ -66,41 +58,6 @@ export function ResultCard({
     : close
       ? 'Ипотека закрывается раньше, чем доход сможет покрыть весь платёж.'
       : 'За этот срок доход не вырастет до суммы платежа.'
-
-  useEffect(() => {
-    const tracks = comparison.current
-    const banner = dock.current
-    if (!tracks || !banner) return
-    const root = document.documentElement
-    let frame = 0
-
-    function measure() {
-      frame = 0
-      if (tracks) setCompact(tracks.getBoundingClientRect().bottom <= 120)
-    }
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(measure)
-    }
-    const observer = new ResizeObserver(() => {
-      root.style.setProperty(
-        '--result-clearance',
-        banner.offsetHeight + 20 + 'px',
-      )
-      schedule()
-    })
-    observer.observe(tracks)
-    observer.observe(banner)
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    schedule()
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
-      cancelAnimationFrame(frame)
-      root.style.removeProperty('--result-clearance')
-    }
-  }, [])
 
   return (
     <div className="summary-slot">

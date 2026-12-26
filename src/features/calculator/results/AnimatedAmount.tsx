@@ -1,6 +1,6 @@
 import NumberFlow from '@number-flow/react'
 import { useEffect, useState } from 'react'
-import { roundedMoney } from '../format'
+import { roundedMoney } from '../../../format'
 
 const duration = { duration: 450, easing: 'cubic-bezier(.22,.7,.25,1)' }
 const format = { maximumFractionDigits: 0 }

@@ -6,7 +6,7 @@ import {
   type CalculatedInput,
   type Unit,
 } from './model'
-import { duration, money } from './format'
+import { duration, money } from '../../format'
 
 export function parseFixed(raw: string | null, digits: number): bigint | null {
   if (typeof raw !== 'string' || raw.length > 64) return null

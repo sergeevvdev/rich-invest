@@ -14,5 +14,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+        env:
+          RICH_INVEST_SITE: https://example.com
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui

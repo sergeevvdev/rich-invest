@@ -1,25 +1,6 @@
 import { Select, TextInput } from '@mantine/core'
 import { useState } from 'react'
-import type { Errors, Scenario } from '../model'
-
-export const strategyNames = {
-  income_prepay: 'Доход от сбережений — в ипотеку',
-  accumulate_prepay: 'Сначала накопить больше',
-  capital_growth: 'Продолжать копить',
-  budget_relief: 'Оставлять деньги на расходы',
-  custom: 'Моя стратегия',
-}
-export const strategyNotes = {
-  income_prepay:
-    'Вы откладываете деньги, а доход от них идёт на досрочные платежи.',
-  accumulate_prepay:
-    'Сначала доход пополняет сбережения. Когда его хватает на платёж, остаток дохода и деньги, которые вы раньше платили банку, идут на погашение долга.',
-  capital_growth:
-    'Когда доход покрывает платёж, остаток дохода и деньги, которые вы раньше платили банку, пополняют сбережения.',
-  budget_relief:
-    'Когда доход покрывает платёж, свои деньги можно тратить. После закрытия ипотеки доход тоже можно тратить.',
-  custom: 'Деньги распределяются по вашим настройкам.',
-}
+import type { Errors, Scenario } from '../../../domain/mortgage/model'
 
 const keep = { value: 'c', label: 'Пополнить сбережения' }
 const debt = { value: 'p', label: 'Внести в ипотеку' }
@@ -54,18 +35,15 @@ const phases = [
 export function PhaseEditor({
   scenario,
   errors,
-  focused,
-  onFocus,
   onRule,
   onContribution,
 }: {
   scenario: Scenario
   errors?: Errors
-  focused?: string
-  onFocus: (field?: string) => void
   onRule: (index: number, value: string) => void
   onContribution: (phase: number, value: string) => void
 }) {
+  const [focused, setFocused] = useState<string>()
   const [active, setActive] = useState<number>(1)
   const invalidPhase = phases.find(({ phase }) => errors?.[`B${phase}`])
   return (
@@ -130,10 +108,10 @@ export function PhaseEditor({
                 onFocus={(event) => {
                   if (value === null) event.currentTarget.select()
                 }}
-                onBlur={() => onFocus()}
+                onBlur={() => setFocused(undefined)}
                 onChange={(event) => {
                   const value = event.currentTarget.value
-                  onFocus(value.trim() ? undefined : field)
+                  setFocused(value.trim() ? undefined : field)
                   onContribution(phase, value)
                 }}
               />
