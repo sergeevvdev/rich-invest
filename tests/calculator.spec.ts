@@ -253,7 +253,7 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
 })
 
-test('shows the compact result once the full-size duration tracks leave the viewport', async ({
+test('shows the compact result when the duration tracks approach the top', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -271,14 +271,14 @@ test('shows the compact result once the full-size duration tracks leave the view
   )
   const scroll = (top: number) =>
     page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top)
-  await scroll(edge - 4)
+  await scroll(edge - 124)
   await expect(tracks).toBeInViewport()
   await expect(compact).toBeHidden()
-  await scroll(edge + 4)
-  await expect(tracks).not.toBeInViewport()
+  await scroll(edge - 116)
+  await expect(tracks).toBeInViewport()
   await expect(full).toBeInViewport()
   await expect(compact).toBeInViewport()
-  await scroll(edge - 4)
+  await scroll(edge - 124)
   await expect(compact).toBeHidden()
   await expect(tracks).toBeInViewport()
 })
