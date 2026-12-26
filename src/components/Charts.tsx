@@ -16,11 +16,6 @@ const chartTypes = [
     keys: ['G', 'M'],
     names: ['Доход от сбережений', 'Платёж банку'],
   },
-  {
-    title: 'Платежи из своего бюджета',
-    keys: ['Mp', 'Ep'],
-    names: ['Обычный платёж', 'Досрочный платёж'],
-  },
 ] as const
 const colors = ['orange.7', 'ocean.7']
 const compact = new Intl.NumberFormat('ru-RU', {
@@ -28,7 +23,7 @@ const compact = new Intl.NumberFormat('ru-RU', {
   maximumFractionDigits: 1,
 })
 
-function ChartLine({ result, index }: { result: Result; index: 0 | 1 | 2 }) {
+function ChartLine({ result, index }: { result: Result; index: 0 | 1 }) {
   const { keys, names } = chartTypes[index]
   const points = useMemo(() => {
     const rows = result.rows.map((row) => ({
@@ -68,70 +63,85 @@ function ChartLine({ result, index }: { result: Result; index: 0 | 1 | 2 }) {
       </div>
     )
   }
+  const payoffMonth = index === 0 ? result.close?.month : undefined
   return (
-    <LineChart
-      h={265}
-      data={data}
-      dataKey="month"
-      curveType="linear"
-      withDots={false}
-      series={[
-        { name: 'first', label: names[0], color: colors[0] },
-        { name: 'second', label: names[1], color: colors[1] },
-      ]}
-      withLegend
-      yAxisProps={{ width: 52 }}
-      xAxisProps={{ tickFormatter: (value) => duration(Number(value)) }}
-      valueFormatter={(value) => compact.format(value)}
-      tooltipProps={{ content: tooltip }}
-      lineChartProps={{ accessibilityLayer: true }}
-      referenceLines={
-        index === 0 && result.close
-          ? [{ x: result.close.month, color: 'ocean.7' }]
-          : undefined
-      }
-    />
+    <>
+      {payoffMonth != null && (
+        <p className="chart-marker">
+          Ипотека закрыта через {duration(payoffMonth)}
+        </p>
+      )}
+      <LineChart
+        h={265}
+        data={data}
+        dataKey="month"
+        curveType="linear"
+        withDots={false}
+        series={[
+          { name: 'first', label: names[0], color: colors[0] },
+          { name: 'second', label: names[1], color: colors[1] },
+        ]}
+        withLegend
+        yAxisProps={{ width: 52 }}
+        xAxisProps={{ tickFormatter: (value) => duration(Number(value)) }}
+        valueFormatter={(value) => compact.format(value)}
+        tooltipProps={{ content: tooltip }}
+        lineChartProps={{ accessibilityLayer: true }}
+        referenceLines={
+          payoffMonth != null
+            ? [{ x: payoffMonth, color: 'gray.6', strokeDasharray: '4 4' }]
+            : undefined
+        }
+      />
+    </>
   )
 }
 
 function Composition({ result }: { result: Result }) {
   const { totals } = result
   const parts = [
-    { name: 'Уже накоплено на старте', value: totals.C, color: 'blue.6' },
-    { name: 'Отложено из своих денег', value: totals.B, color: 'ocean.7' },
+    { name: 'Было в начале', value: totals.C, color: 'gray.6' },
     {
-      name: 'Добавлено из свободного платежа',
-      value: totals.Fc,
-      color: 'orange.6',
+      name: 'Отложили из своих денег',
+      value: totals.B + totals.Fc,
+      color: 'ocean.7',
     },
     {
-      name: 'Доход оставлен в сбережениях',
+      name: 'Доход, который оставили в сбережениях',
       value: totals.Gc,
-      color: 'grape.6',
+      color: 'teal.7',
     },
-  ]
+  ].filter((part) => part.value > 0n)
   return (
     <>
       {totals.endC > 0n ? (
         <Progress.Root size="lg" aria-label="Состав сбережений">
-          {parts
-            .filter((part) => part.value > 0n)
-            .map((part) => (
-              <Progress.Section
-                key={part.name}
-                color={part.color}
-                value={(Number(part.value) * 100) / Number(totals.endC)}
-                aria-label={part.name}
-              />
-            ))}
+          {parts.map((part) => (
+            <Progress.Section
+              key={part.name}
+              color={part.color}
+              value={(Number(part.value) * 100) / Number(totals.endC)}
+              aria-label={part.name}
+            />
+          ))}
         </Progress.Root>
       ) : (
         <p>На конец расчёта сбережений нет.</p>
       )}
-      <dl className="metric-list">
+      <dl className="report-metrics">
         {parts.map((part) => (
           <div key={part.name}>
-            <dt>{part.name}</dt>
+            <dt>
+              <span
+                className="metric-dot"
+                style={{
+                  backgroundColor:
+                    'var(--mantine-color-' + part.color.replace('.', '-') + ')',
+                }}
+                aria-hidden="true"
+              />
+              {part.name}
+            </dt>
             <dd>{money(part.value)}</dd>
           </div>
         ))}
@@ -146,39 +156,6 @@ function Composition({ result }: { result: Result }) {
 
 export default function Charts({ result }: { result: Result }) {
   const [active, setActive] = useState<string | null>('0')
-  const { totals, close, first } = result
-  const metrics = [
-    [
-      'Когда доход покрывает платёж',
-      first
-        ? first.month === 1
-          ? 'С начала расчёта'
-          : 'Через ' + duration(first.month - 1)
-        : 'Не наступило за период',
-    ],
-    ['Сбережения на начало этого этапа', money(first?.C)],
-    [
-      'Сбережения после погашения',
-      money(
-        close?.endC ?? (result.input.D === 0n ? result.input.C : undefined),
-      ),
-    ],
-    ['Сбережения через ' + duration(result.input.H), money(totals.endC)],
-    ['Долг на конец расчёта', money(totals.endD)],
-    ['Проценты по ипотеке', money(totals.I)],
-    ['Выплаты банку', money(result.bank)],
-    ['Выплаты из своих денег', money(result.own)],
-    ['Выплаты из дохода от сбережений', money(result.income)],
-    ['Досрочные платежи', money(result.early)],
-    ['Досрочно из дохода', money(totals.Eg)],
-    ['Досрочно из своего бюджета', money(totals.Ep)],
-    ['Начислено дохода', money(totals.G)],
-    ['Выведено дохода', money(totals.Go)],
-    ['Всего отложено из своих денег', money(result.contributions)],
-    ['Освободившийся платёж до распределения', money(result.freed)],
-    ['Из свободного платежа осталось в бюджете', money(totals.Fo)],
-    ['Расчётный доход за следующий месяц', money(result.potential)],
-  ]
   return (
     <>
       <Tabs value={active} onChange={setActive} keepMounted={false}>
@@ -190,7 +167,7 @@ export default function Charts({ result }: { result: Result }) {
           ))}
           <Tabs.Tab value="composition">Состав сбережений</Tabs.Tab>
         </Tabs.List>
-        {([0, 1, 2] as const).map((index) => (
+        {([0, 1] as const).map((index) => (
           <Tabs.Panel key={index} value={String(index)} pt="md">
             <ChartLine result={result} index={index} />
           </Tabs.Panel>
@@ -199,17 +176,6 @@ export default function Charts({ result }: { result: Result }) {
           <Composition result={result} />
         </Tabs.Panel>
       </Tabs>
-      <details className="metrics">
-        <summary>Все показатели расчёта</summary>
-        <dl className="metric-list">
-          {metrics.map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
     </>
   )
 }

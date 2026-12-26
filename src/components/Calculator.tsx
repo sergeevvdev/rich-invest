@@ -246,7 +246,7 @@ function CalculatorForm() {
           'Платёж по ипотеке',
           '₽',
           automatic
-            ? 'Расчётный. Можно вписать платёж из банка.'
+            ? 'Можно вписать сумму из приложения банка.'
             : 'Указан вручную.',
         )}
         {!automatic && (
@@ -268,9 +268,9 @@ function CalculatorForm() {
         {field('C', 'Уже накоплено', '₽')}
         {field(
           'y',
-          'Доходность для расчёта',
+          'Доход в год',
           '%',
-          'Годовая ставка для сценария. Можно ввести 0%.',
+          'Сколько, по вашему предположению, принесут сбережения за год. Можно указать 0%.',
         )}
         <div className="term-field">
           <label htmlFor="horizon">Период расчёта</label>
@@ -288,23 +288,6 @@ function CalculatorForm() {
             />
           </div>
         </div>
-      </div>
-      <div className="quick" aria-label="Примеры ежемесячных сумм">
-        {['3 000', '5 000', '10 000'].map((value) => {
-          const selected = parseFixed(B, 2) === parseFixed(value, 2)
-          return (
-            <Button
-              key={value}
-              size="compact-sm"
-              radius="xl"
-              variant={selected ? 'filled' : 'default'}
-              aria-pressed={selected}
-              onClick={() => change({ B: value })}
-            >
-              <span>{value} ₽</span>
-            </Button>
-          )
-        })}
       </div>
     </>
   )
@@ -346,7 +329,7 @@ function CalculatorForm() {
       />
       <p className="strategy-description" key={preset}>
         {preset === 'custom'
-          ? 'Используются ваши правила по этапам.'
+          ? 'Деньги распределяются по вашим настройкам.'
           : strategyNotes[preset]}
       </p>
       <div
@@ -359,8 +342,11 @@ function CalculatorForm() {
           <div className="phase-editor">
             <div className="phase-head">
               <div>
-                <h3>Распределение денег по этапам</h3>
-                <p>Выберите, что делать с доходом и сколько откладывать.</p>
+                <h3>Что делать с деньгами</h3>
+                <p>
+                  Выберите, сколько откладывать и куда направлять деньги на
+                  каждом этапе.
+                </p>
               </div>
               {preset === 'custom' && basePreset && (
                 <button
@@ -371,7 +357,7 @@ function CalculatorForm() {
                     customButton.current?.focus({ preventScroll: true })
                   }}
                 >
-                  Вернуть правила шаблона
+                  Вернуть правила стратегии
                 </button>
               )}
             </div>
@@ -409,7 +395,7 @@ function CalculatorForm() {
       </div>
       <div className="intro">
         <h1>
-          Ипотека <em>и капитал</em>
+          Ипотека <em>и сбережения</em>
         </h1>
         <p>
           Посмотрите, на сколько раньше можно закрыть ипотеку и сколько денег
@@ -423,15 +409,15 @@ function CalculatorForm() {
             aria-labelledby="mortgage-heading"
           >
             <h2 id="mortgage-heading">Ипотека</h2>
-            <p>Введите данные из приложения или графика банка.</p>
+            <p>Возьмите суммы и срок из приложения банка.</p>
             {mortgage}
           </section>
           <section
             className="calculator-group"
             aria-labelledby="capital-heading"
           >
-            <h2 id="capital-heading">Капитал</h2>
-            <p>Сколько сможете откладывать сверх платежа банку.</p>
+            <h2 id="capital-heading">Сбережения</h2>
+            <p>Сколько можете откладывать помимо платежа банку.</p>
             {capital}
           </section>
           <section
@@ -447,7 +433,7 @@ function CalculatorForm() {
       <div className="settings-line">
         <span>
           {available
-            ? 'Настройки хранятся в этом браузере 7 дней с последнего изменения.'
+            ? 'Данные хранятся в этом браузере 7 дней после последнего изменения.'
             : 'Сохранение в этом браузере недоступно.'}
         </span>
         <Button

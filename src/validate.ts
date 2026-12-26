@@ -62,10 +62,10 @@ export function validate(data: Scenario): Validation {
     if (parsed === null) {
       errors[key] =
         typeof raw !== 'string' || raw.length > 64
-          ? 'Введите число длиной до 64 символов'
-          : 'Введите неотрицательное число, до ' +
+          ? 'Введите число до 64 символов'
+          : 'Введите 0 или число больше 0. До ' +
             digits +
-            ' знаков после запятой'
+            ' знаков после запятой.'
     } else {
       values[key] = parsed
     }
@@ -78,11 +78,11 @@ export function validate(data: Scenario): Validation {
     typeof data.rules !== 'string' ||
     !/^[cp][cp][cpo][co][co]$/.test(data.rules)
   )
-    errors.rules = 'Проверьте правила фаз'
+    errors.rules = 'Проверьте настройки этапов'
   const { D, r, P } = values
   if (D && r != null && P != null && P <= accrual(D, r))
     errors.P =
-      'Платёж должен превышать проценты первого месяца (' +
+      'Укажите платёж больше процентов за первый месяц (' +
       money(accrual(D, r)) +
       ').'
   return Object.keys(errors).length

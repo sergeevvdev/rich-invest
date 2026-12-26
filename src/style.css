@@ -540,24 +540,47 @@ h2:focus {
 .report-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--line);
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  overflow: hidden;
-  margin: 20px 0;
+  gap: 10px;
+  margin: 16px 0;
 }
 .report-metrics > div {
   background: var(--field);
-  padding: 11px;
-  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
   color: var(--quiet);
 }
 .report-metrics dd {
+  margin: 4px 0 0;
   font-weight: 680;
-  font-size: 15px;
+  font-size: clamp(18px, 2vw, 24px);
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+.metric-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+}
+.chart-marker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.chart-marker::before {
+  content: '';
+  height: 13px;
+  border-inline-start: 2px dashed var(--mantine-color-gray-6);
+}
+@media (max-width: 580px) {
+  .report-metrics {
+    grid-template-columns: 1fr;
+  }
 }
 @keyframes arrive {
   from {
@@ -960,10 +983,25 @@ h2:focus {
   background: var(--selected);
 }
 .phase-editor {
+  --phase-bg: #e6efe7;
+  --phase-edge: #9eaea1;
+  --phase-ink: #304c3b;
+  --mantine-primary-color-filled: var(--phase-ink);
   margin: 14px 0 0;
   padding: 13px 0 1px;
   border-top: 1px solid var(--line);
   position: relative;
+}
+:root[data-mantine-color-scheme='dark'] .phase-editor {
+  --phase-bg: #263a32;
+  --phase-edge: #6b8c79;
+  --phase-ink: #d7eddf;
+}
+.phase-editor :is(button:focus-visible, input:focus-visible) {
+  outline-color: var(--phase-edge);
+}
+.phase-editor .text-action {
+  color: var(--phase-ink);
 }
 .phase-editor::before {
   content: '';
@@ -973,12 +1011,7 @@ h2:focus {
   left: 0;
   right: 0;
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    var(--iris-blue),
-    #8497ee 44%,
-    transparent 93%
-  );
+  background: linear-gradient(90deg, var(--phase-edge), transparent);
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 0.62s var(--ease);
@@ -1032,25 +1065,25 @@ h2:focus {
 .phase-switch > button > span {
   display: grid;
   place-items: center;
-  background: var(--selected);
-  color: var(--accent);
+  background: var(--line);
+  color: var(--phase-ink);
   font-size: 10px;
   flex: 0 0 19px;
   height: 19px;
   border-radius: 50%;
 }
 .phase-switch > button:not([aria-pressed='true']):hover {
-  background: var(--hover);
+  background: var(--paper);
 }
 .phase-switch > button[aria-pressed='true'] {
-  color: var(--accent);
-  background: var(--paper);
-  border-color: var(--line);
+  color: var(--phase-ink);
+  background: var(--phase-bg);
+  border-color: var(--phase-edge);
   box-shadow: 0 2px 6px #19362f11;
 }
 .phase-switch > button[aria-pressed='true'] > span {
-  background: var(--action-bg);
-  color: var(--action-ink);
+  background: var(--paper);
+  color: var(--phase-ink);
 }
 .phase-content {
   padding: 9px 0 0;
@@ -1059,9 +1092,24 @@ h2:focus {
   animation: unfold-content 0.35s var(--ease) backwards;
 }
 .phase-content .fields {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
   margin-top: 9px;
+}
+.phase-content .fields:has(> :nth-child(3 of .mantine-InputWrapper-root)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.phase-content .fields > .mantine-InputWrapper-root {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 4px;
+}
+.phase-content .mantine-InputWrapper-description {
+  grid-row: 3;
+}
+.phase-content .mantine-InputWrapper-error {
+  grid-row: 4;
 }
 @keyframes unfold-content {
   from {
@@ -1141,7 +1189,8 @@ h2:focus {
     height: 13px;
     font-size: 8px;
   }
-  .phase-content .fields {
+  .phase-content .fields,
+  .phase-content .fields:has(> :nth-child(3 of .mantine-InputWrapper-root)) {
     grid-template-columns: 1fr;
   }
 }
@@ -1339,12 +1388,6 @@ a {
 }
 .term-control .mantine-Select-input {
   font-size: 12px;
-}
-.quick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 10px;
 }
 .saved-strategy {
   margin-top: 8px;
@@ -1622,18 +1665,22 @@ html:has(.compact-summary[data-visible='true']) {
 .calculator-group .mantine-Input-input:focus {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
 }
-.personalize,
-.quick button {
+.phase-editor .fields .mantine-Input-input:hover,
+.phase-editor .fields .mantine-Input-input:focus {
+  border-color: var(--phase-edge);
+}
+.phase-editor .fields .mantine-Input-input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--phase-edge) 25%, transparent);
+}
+.personalize {
   transition:
     background-color 0.25s,
     transform 0.24s var(--ease);
 }
-.personalize:hover,
-.quick button:hover {
+.personalize:hover {
   transform: translateY(-2px);
 }
-.personalize:active,
-.quick button:active {
+.personalize:active {
   transform: translateY(0) scale(0.98);
 }
 .report .mantine-Accordion-content {

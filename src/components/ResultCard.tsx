@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { duration, money, roundedMoney } from '../format'
+import { duration, money } from '../format'
 import type { Result } from '../engine'
 import { AnimatedAmount } from './AnimatedAmount'
 
@@ -53,19 +53,19 @@ export function ResultCard({
   const capital = close?.endC ?? (alreadyClosed ? result.input.C : undefined)
   const capitalLabel = !result ? 'Проверьте поля' : 'Долг остаётся'
   const note = !result
-    ? 'После исправления полей расчёт обновится.'
+    ? 'Проверьте выделенные поля.'
     : alreadyClosed
-      ? 'Ипотека уже закрыта. Показан начальный капитал.'
+      ? 'Ипотека уже закрыта. Здесь показано, сколько у вас есть сейчас.'
       : close
-        ? 'Сумма включает взносы. Налоги, комиссии и инфляция не учтены.'
+        ? 'В сумму входят деньги, которые вы отложите. Налоги, комиссии и рост цен не учтены.'
         : 'Долг на конец расчёта: ' + money(result.last.endD)
   const milestone = first
     ? (first.month === 1
         ? 'С первого месяца'
         : 'Через ' + duration(first.month - 1)) + ' доход покроет весь платёж.'
     : close
-      ? 'Ипотека закрывается раньше, чем доход покроет весь платёж.'
-      : 'Доход не покрывает весь платёж в этом периоде.'
+      ? 'Ипотека закрывается раньше, чем доход сможет покрыть весь платёж.'
+      : 'За этот срок доход не вырастет до суммы платежа.'
 
   useEffect(() => {
     const tracks = comparison.current
@@ -109,7 +109,7 @@ export function ResultCard({
           <div className="summary-top">
             <p className="summary-kicker">
               <span aria-hidden="true" />
-              Ваш сценарий
+              Ваш результат
             </p>
             {result && (
               <p className="yield">
@@ -120,7 +120,7 @@ export function ResultCard({
           <div className="balance-block">
             <p className="balance-label">
               {alreadyClosed
-                ? 'Капитал на начало расчёта'
+                ? 'Уже накоплено'
                 : 'Останется после закрытия ипотеки'}
             </p>
             <div
@@ -167,11 +167,15 @@ export function ResultCard({
           <div className="balance-block">
             <p className="balance-label">
               {alreadyClosed
-                ? 'Капитал на начало расчёта'
+                ? 'Уже накоплено'
                 : 'Останется после закрытия ипотеки'}
             </p>
             <div className="result-value">
-              {capital == null ? capitalLabel : roundedMoney(capital)}
+              {capital == null ? (
+                capitalLabel
+              ) : (
+                <AnimatedAmount cents={capital} />
+              )}
             </div>
           </div>
           <DurationTracks result={result} />
