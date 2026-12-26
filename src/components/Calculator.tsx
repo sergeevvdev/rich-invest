@@ -370,7 +370,7 @@ function CalculatorForm() {
               key={value}
               size="compact-sm"
               radius="xl"
-              variant={selected ? 'filled' : 'light'}
+              variant={selected ? 'filled' : 'default'}
               aria-pressed={selected}
               onClick={() => change({ B: value })}
             >

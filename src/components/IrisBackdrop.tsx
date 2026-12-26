@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-const mint = '#c2ffd8'
-const blue = '#465efb'
+const darkPalette = { near: '#c2ffd8', far: '#687dff' }
+const lightPalette = { near: '#176b59', far: '#344ccb' }
 const pulseDuration = 1170
 const rings = 46
 const segments = 116
@@ -43,7 +43,8 @@ export function IrisBackdrop({
       context.clearRect(0, 0, width, height)
       if (motion.matches) return
 
-      glow += ((pointer ? 1 : 0) - glow) * 0.13
+      const targetGlow = pointer ? 1 : 0
+      glow += (targetGlow - glow) * 0.13
       if (pointer) {
         light.x += (pointer.x - light.x) * 0.18
         light.y += (pointer.y - light.y) * 0.18
@@ -67,6 +68,10 @@ export function IrisBackdrop({
       const sinTwist = Math.sin(twist)
       const seconds = time / 1000
 
+      const isLight =
+        document.documentElement.dataset.mantineColorScheme === 'light'
+      const palette = isLight ? lightPalette : darkPalette
+
       let spotlight: CanvasGradient | undefined
       if (glow >= 0.015) {
         const spotRadius = Math.min(210, Math.max(85, radius * 0.38))
@@ -78,10 +83,10 @@ export function IrisBackdrop({
           light.y,
           spotRadius,
         )
-        spotlight.addColorStop(0, mint)
-        spotlight.addColorStop(0.24, mint + 'dd')
-        spotlight.addColorStop(0.58, blue + '88')
-        spotlight.addColorStop(1, blue + '00')
+        spotlight.addColorStop(0, palette.near)
+        spotlight.addColorStop(0.24, palette.near + 'ef')
+        spotlight.addColorStop(0.58, palette.far + 'b0')
+        spotlight.addColorStop(1, palette.far + '00')
       }
 
       let wave: CanvasGradient | undefined
@@ -92,12 +97,11 @@ export function IrisBackdrop({
           centerX + radius,
           centerY,
         )
-        wave.addColorStop(0, mint)
-        wave.addColorStop(1, blue)
+        wave.addColorStop(0, palette.near)
+        wave.addColorStop(1, palette.far)
       }
 
-      context.lineWidth = 1
-      context.globalCompositeOperation = 'screen'
+      context.globalCompositeOperation = isLight ? 'source-over' : 'screen'
       for (let ring = 1; ring < rings; ring++) {
         const theta = (ring / rings - 0.5) * Math.PI
         const latitudeY = Math.sin(theta)
@@ -132,20 +136,36 @@ export function IrisBackdrop({
           const crest =
             Math.exp(-((ring / rings - phase) ** 2) / 0.006) * strength
           if (crest > 0.01) {
-            context.globalAlpha = crest * 0.26
             context.strokeStyle = wave
+            if (crest > 0.16) {
+              context.globalAlpha = crest * (isLight ? 0.13 : 0.21)
+              context.lineWidth = 5
+              context.stroke()
+            }
+            context.globalAlpha = crest * 0.77
+            context.lineWidth = 1 + crest * 0.85
             context.stroke()
           }
         }
         if (spotlight) {
-          context.globalAlpha = glow * (ring % 4 === 0 ? 0.93 : 0.66)
+          const highlight = ring % 4 === 0
           context.strokeStyle = spotlight
+          if (highlight) {
+            context.globalAlpha = glow * (isLight ? 0.12 : 0.2)
+            context.lineWidth = 3.5
+            context.stroke()
+          }
+          context.globalAlpha = glow * (highlight ? 0.98 : 0.73)
+          context.lineWidth = highlight ? 1.25 : 1
           context.stroke()
         }
       }
       context.globalAlpha = 1
       context.globalCompositeOperation = 'source-over'
-      schedule()
+      const lightIsMoving =
+        pointer && Math.hypot(pointer.x - light.x, pointer.y - light.y) > 0.3
+      if (phase < 1 || lightIsMoving || Math.abs(targetGlow - glow) >= 0.015)
+        schedule()
     }
 
     function resize() {
@@ -168,6 +188,7 @@ export function IrisBackdrop({
 
     function leave() {
       pointer = null
+      schedule()
     }
 
     function motionChanged() {
@@ -197,6 +218,10 @@ export function IrisBackdrop({
 
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
+    const themeObserver = new MutationObserver(schedule)
+    themeObserver.observe(document.documentElement, {
+      attributeFilter: ['data-mantine-color-scheme'],
+    })
     window.addEventListener('pointermove', move, { passive: true })
     document.documentElement.addEventListener('pointerleave', leave)
     window.addEventListener('blur', leave)
@@ -205,6 +230,7 @@ export function IrisBackdrop({
     return () => {
       onResult.current = null
       observer.disconnect()
+      themeObserver.disconnect()
       window.clearTimeout(timer)
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', move)

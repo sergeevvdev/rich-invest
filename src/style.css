@@ -12,11 +12,15 @@
   --surface-edge: #fff;
   --iris-mint: #c2ffd8;
   --iris-blue: #465efb;
+  --action-bg: #c2ffd8;
+  --action-ink: #15261e;
+  --action-hover: #d7ffe5;
+  --action-link: #24583d;
   --page-start: #eff8f4;
   --page-end: #e6eaff;
-  --iris-opacity: 0.32;
+  --iris-opacity: 0.82;
   --guide-line: #283d7710;
-  --wizard-surface: #fcfcfbed;
+  --wizard-surface: #fcfcfbc4;
   --accent-strong: #354bc2;
   --selected: #e6ebff;
   --hover: #e4e9fa;
@@ -42,7 +46,8 @@
   --line: #383d52;
   --surface-edge: #34394e;
   --guide-line: #d3ddff12;
-  --iris-opacity: 0.76;
+  --iris-opacity: 0.86;
+  --action-link: var(--action-bg);
   --accent: #c3ccff;
   --accent-strong: #465cd9;
   --selected: #272e52;
@@ -200,16 +205,16 @@ h2:focus {
   font-variant-numeric: tabular-nums;
 }
 .stepper button[aria-current] {
-  color: var(--accent);
-  background: var(--selected);
+  color: var(--action-link);
+  background: color-mix(in srgb, var(--action-bg) 16%, var(--paper));
 }
 .stepper button[aria-current] > span {
-  color: #fff;
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
+  color: var(--action-ink);
+  background: var(--action-bg);
+  border-color: var(--action-bg);
 }
 .stepper button:not(:disabled):hover {
-  background: var(--hover);
+  background: color-mix(in srgb, var(--action-bg) 16%, var(--paper));
 }
 .stepper button:disabled {
   cursor: default;
@@ -300,12 +305,12 @@ h2:focus {
     transform 0.24s var(--ease);
 }
 .primary {
-  background: #3448b5;
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-ink);
   min-width: 121px;
 }
 .primary:hover {
-  background: #2d40a5;
+  background: var(--action-hover);
   transform: translateY(-2px);
 }
 .secondary {
@@ -982,8 +987,8 @@ h2:focus {
   transform: rotate(90deg);
 }
 [aria-expanded='true'] > .fold-icon {
-  background: #3147b6;
-  color: white;
+  background: var(--action-bg);
+  color: var(--action-ink);
   transform: rotate(180deg);
 }
 [aria-expanded='true'] > .fold-icon::after {
@@ -1046,10 +1051,10 @@ h2:focus {
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  color: var(--accent);
-  background: var(--selected);
+  color: var(--action-ink);
+  background: var(--action-bg);
   padding: 4px 5px 4px 9px;
-  border: 1px solid var(--active-edge);
+  border: 1px solid transparent;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 690;
@@ -1058,11 +1063,12 @@ h2:focus {
     border-color 0.25s;
 }
 .personalize:hover {
-  background: var(--hover);
-  border-color: var(--active-edge);
+  background: var(--action-hover);
 }
 .personalize .fold-icon {
   flex: 0 0 auto;
+  color: var(--action-ink);
+  background: #15261e16;
 }
 .report-presets .presets {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1164,8 +1170,8 @@ h2:focus {
   box-shadow: 0 2px 6px #19362f11;
 }
 .phase-switch > button[aria-pressed='true'] > span {
-  background: #3147b6;
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-ink);
 }
 .phase-content {
   padding: 9px 0 0;
@@ -1534,12 +1540,27 @@ a {
 .table-scroll {
   max-width: 100%;
 }
-:root[data-mantine-color-scheme='dark'] .primary {
-  background: #c2ffd8;
-  color: #15261e;
+.mantine-Button-root:not(
+  [data-variant='default'],
+  [data-variant='subtle'],
+  :disabled,
+  [data-disabled]
+) {
+  background: var(--action-bg);
+  color: var(--action-ink);
 }
-:root[data-mantine-color-scheme='dark'] .primary:hover {
-  background: #d7ffe5;
+.mantine-Button-root:not(
+    [data-variant='default'],
+    [data-variant='subtle'],
+    :disabled,
+    [data-disabled]
+  ):hover {
+  background: var(--action-hover);
+  color: var(--action-ink);
+}
+.mantine-Button-root[data-variant='subtle'],
+.theme-toggle {
+  color: var(--action-link);
 }
 @media (max-width: 760px) {
   body {
