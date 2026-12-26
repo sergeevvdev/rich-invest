@@ -225,7 +225,7 @@ test('animates the amount, keeps the mobile comparison in sync, and remembers th
   await expect(root).toHaveAttribute('data-mantine-color-scheme', 'dark')
 })
 
-test('shows the compact result only once the full card leaves the viewport', async ({
+test('shows the compact result once the full-size duration tracks leave the viewport', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -237,18 +237,20 @@ test('shows the compact result only once the full card leaves the viewport', asy
   await page
     .getByRole('button', { name: 'Подробный расчёт по месяцам' })
     .click()
-  const edge = await full.evaluate(
+  const tracks = full.locator('.result-comparison')
+  const edge = await tracks.evaluate(
     (card) => card.getBoundingClientRect().bottom + scrollY,
   )
   const scroll = (top: number) =>
     page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), top)
-  await scroll(edge - 40)
-  await expect(full).toBeInViewport()
+  await scroll(edge - 4)
+  await expect(tracks).toBeInViewport()
   await expect(compact).toBeHidden()
-  await scroll(edge + 10)
-  await expect(full).not.toBeInViewport()
+  await scroll(edge + 4)
+  await expect(tracks).not.toBeInViewport()
+  await expect(full).toBeInViewport()
   await expect(compact).toBeInViewport()
-  await scroll(edge - 40)
+  await scroll(edge - 4)
   await expect(compact).toBeHidden()
-  await expect(full).toBeInViewport()
+  await expect(tracks).toBeInViewport()
 })

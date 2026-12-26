@@ -46,7 +46,7 @@ export function ResultCard({
 }) {
   const [compact, setCompact] = useState(false)
   const dock = useRef<HTMLElement>(null)
-  const summary = useRef<HTMLElement>(null)
+  const comparison = useRef<HTMLDivElement>(null)
   const close = result?.close
   const first = result?.first
   const alreadyClosed = result?.input.D === 0n
@@ -68,15 +68,15 @@ export function ResultCard({
       : 'Доход не покрывает весь платёж в этом периоде.'
 
   useEffect(() => {
-    const card = summary.current
+    const tracks = comparison.current
     const banner = dock.current
-    if (!card || !banner) return
+    if (!tracks || !banner) return
     const root = document.documentElement
     let frame = 0
 
     function measure() {
       frame = 0
-      if (card) setCompact(card.getBoundingClientRect().bottom <= 0)
+      if (tracks) setCompact(tracks.getBoundingClientRect().bottom <= 0)
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(measure)
@@ -88,7 +88,7 @@ export function ResultCard({
       )
       schedule()
     })
-    observer.observe(card)
+    observer.observe(tracks)
     observer.observe(banner)
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
@@ -104,12 +104,7 @@ export function ResultCard({
 
   return (
     <div className="summary-slot">
-      <section
-        className="summary"
-        id="result"
-        aria-label="Результат расчёта"
-        ref={summary}
-      >
+      <section className="summary" id="result" aria-label="Результат расчёта">
         <div className="summary-inner">
           <div className="summary-top">
             <p className="summary-kicker">
@@ -140,7 +135,7 @@ export function ResultCard({
               )}
             </div>
           </div>
-          <div className="result-comparison">
+          <div className="result-comparison" ref={comparison}>
             {result?.saved != null && result.saved > 0 && (
               <p className="result-saving" key={result.saved}>
                 На {duration(result.saved)} раньше
